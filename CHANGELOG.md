@@ -130,3 +130,6 @@
 
 ## Stage 2.7.0
 - Baked ambient contact shading near bridge footprints, college and tree bases, using existing RGB vertex attributes. No extra shader or render pass; flat water and animated water material retained. Approximate static shading, not cast shadows.
+
+## Stage 2.7.1
+- Camera-centred atmospheric sky using existing shader and vertex layout: horizon gradient, twilight warmth, gentle procedural moving clouds and sun glow. Depth writes disabled for sky only; terrain and navigation unchanged. Browser verification pending.
