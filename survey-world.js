@@ -1,6 +1,6 @@
 // Geographic prototype: OS Terrain 50 + OpenStreetMap Devon. No external runtime dependencies.
 import {loadTerrain,worldToGrid} from './geography.js';
-import {prepareRoads,buildRoadUnion} from './road-union.js?v=260';
+import {prepareRoads,buildRoadUnion} from './road-union.js?v=261';
 const data=globalThis.voxelGeography??await fetch('./north-devon-geography.json').then(r=>{if(!r.ok)throw Error('Geography JSON not installed');return r.json()});
 const dem=await loadTerrain();
 // Indices matched against the original ordered Devon 2026-12-01 extract by OSM ref=A-number.
@@ -52,27 +52,25 @@ function cornerHeight(x,z){const p=roadProfile(x,z),h=elevation(x,z);if(Math.hyp
 function triangleHeight(x,z,x0,z0,step,heights){const u=(x-x0)/step,v=(z-z0)/step,[a,b,c,d]=heights;return u+v<=1?a+(b-a)*u+(c-a)*v:d+(c-d)*(1-u)+(b-d)*(1-v)}
 function corners(x,z,step){return [cornerHeight(x,z),cornerHeight(x+step,z),cornerHeight(x,z+step),cornerHeight(x+step,z+step)]}
 function naturalSurface(x,z){return ground(Math.floor(x/4)*4+2,Math.floor(z/4)*4+2)}
-// Landmark crossings follow approximate alignments of the original mapped routes.
+// Grid-aligned landmark crossings. Endpoints are dry terrain cell centres.
 function makeCrossing(label,a,b,width,spans,stone){
- const dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz),ux=dx/len,uz=dz/len;
- const start=naturalSurface(...a),end=naturalSurface(...b),deck=Math.max(stone?2.5:4,start,end);
- const ramp=Math.min(len*.22,Math.max(10,Math.abs(deck-start)*3,Math.abs(deck-end)*3));
+ const dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz),ux=dx/len,uz=dz/len,start=naturalSurface(...a),end=naturalSurface(...b);
+ const deck=Math.max(stone?2.5:4,start,end),ramp=8;
  return {label,a,b,width,spans,stone,len,ux,uz,start,end,deck,ramp};
 }
-bridges.push(makeCrossing('Taw Bridge',[703,955],[674,903],5.8,5,false),makeCrossing('Long Bridge',[749,913],[774,887],4.8,16,true));
+bridges.push(makeCrossing('Taw Bridge',[646,922],[754,922],8,5,false),makeCrossing('Long Bridge',[746,890],[774,890],8,4,true));
 function local(b,x,z){const dx=x-b.a[0],dz=z-b.a[1];return {t:dx*b.ux+dz*b.uz,s:-dx*b.uz+dz*b.ux}}
 function deckY(b,t){if(t<b.ramp)return b.start+(b.deck-b.start)*Math.max(0,t/b.ramp);if(t>b.len-b.ramp)return b.end+(b.deck-b.end)*Math.max(0,(b.len-t)/b.ramp);return b.deck}
 function crossingAt(x,z){return bridges.find(b=>{const {t,s}=local(b,x,z);return t>=0&&t<=b.len&&Math.abs(s)<=b.width/2})}
 export function surface(x,z){const b=crossingAt(x,z);return b?deckY(b,local(b,x,z).t):naturalSurface(x,z)}
 function bridgeGeometry(b){
- const stone=b.stone?[.62,.56,.46]:[.70,.71,.69],top=b.stone?[.47,.45,.40]:[.43,.45,.45];
- const pt=(t,s,y)=>[b.a[0]+b.ux*t-b.uz*s,y,b.a[1]+b.uz*t+b.ux*s];
- function quad(a,c,d,e,color){blocks.push({x:(a[0]+c[0]+d[0]+e[0])/4,z:(a[2]+c[2]+d[2]+e[2])/4,vertices:[a,c,d],color},{x:(a[0]+c[0]+d[0]+e[0])/4,z:(a[2]+c[2]+d[2]+e[2])/4,vertices:[a,d,e],color})}
- function slab(t0,t1,s0,s1,y0,y1,thick,color){const a=pt(t0,s0,y0),c=pt(t1,s0,y1),d=pt(t1,s1,y1),e=pt(t0,s1,y0),lo=p=>[p[0],p[1]-thick,p[2]];quad(a,c,d,e,color);quad(a,lo(a),lo(c),c,stone);quad(e,d,lo(d),lo(e),stone);quad(lo(a),lo(e),lo(d),lo(c),stone)}
- for(let t=0;t<b.len;t+=1){const u=Math.min(t+1,b.len),y=deckY(b,t),v=deckY(b,u);slab(t,u,-b.width/2,b.width/2,y,v,.55,top);for(const s of [-1,1]){const edge=s*b.width/2;slab(t,u,edge-.13,edge+.13,y+.65,v+.65,.65,stone)}}
+ const stone=b.stone?[.61,.55,.44]:[.71,.72,.70],top=[.46,.46,.43];
+ function box(t0,t1,s0,s1,lo,hi,color){if(hi<=lo||t1<=t0)return;block(b.a[0]+(t0+t1)/2,(hi+lo)/2,b.a[1]+(s0+s1)/2,t1-t0,hi-lo,s1-s0,color)}
+ function slab(t0,t1,s0,s1,y0,y1,thick,color){const x=b.a[0],z=b.a[1],a=[x+t0,y0,z+s0],c=[x+t1,y1,z+s0],d=[x+t1,y1,z+s1],e=[x+t0,y0,z+s1];function quad(p,q,r,s,col){const x=(p[0]+q[0]+r[0]+s[0])/4,z=(p[2]+q[2]+r[2]+s[2])/4;blocks.push({x,z,vertices:[p,q,r],color:col},{x,z,vertices:[p,r,s],color:col})}const low=p=>[p[0],p[1]-thick,p[2]];quad(a,c,d,e,color);quad(a,low(a),low(c),c,stone);quad(e,d,low(d),low(e),stone)}
+ for(let t=0;t<b.len;t+=2){const u=Math.min(t+2,b.len),y=deckY(b,t),v=deckY(b,u);slab(t,u,-4,4,y,v,.5,top);for(const s of [-1,1])slab(t,u,s*4-.18,s*4+.18,y+.55,v+.55,.55,stone)}
  const left=b.ramp,right=b.len-b.ramp,span=(right-left)/b.spans;
- for(let i=0;i<=b.spans;i++){const t=left+i*span,pier=b.stone?Math.min(.42,span*.28):1;slab(t-pier/2,t+pier/2,-b.width*.40,b.width*.40,b.deck-.55,b.deck-.55,b.deck+2,stone)}
- if(b.stone){for(let i=0;i<b.spans;i++){const center=left+(i+.5)*span,r=(span-Math.min(.42,span*.28))/2;for(let j=0;j<10;j++){const t=center-r+2*r*j/10,u=center-r+2*r*(j+1)/10;const arch=q=>Math.max(.25,(b.deck-.65)*Math.sqrt(Math.max(0,1-((q-center)/r)**2)));const h0=arch(t),h1=arch(u);for(const s of [-1,1])quad(pt(t,s*b.width*.48,h0),pt(u,s*b.width*.48,h1),pt(u,s*b.width*.48,b.deck-.5),pt(t,s*b.width*.48,b.deck-.5),stone)}}}
+ for(let i=0;i<=b.spans;i++){const t=left+i*span,half=b.stone?.35:1;box(t-half,t+half,-3.6,3.6,-1,b.deck-.5,stone)}
+ if(b.stone){for(let i=0;i<b.spans;i++){const c=left+(i+.5)*span,r=span/2;for(let j=0;j<8;j++){const t=c-r+j*span/8,u=t+span/8,mid=(t+u)/2,arch=Math.max(.1,(b.deck-.65)*Math.sqrt(Math.max(0,1-((mid-c)/r)**2)));box(t,u,-3.6,3.6,arch,b.deck-.5,stone)}}}
 }
 for(const b of bridges)bridgeGeometry(b);
 // Vector buffer union, then tessellation: exactly one tarmac layer.
@@ -91,10 +89,11 @@ export function terrainChunk(cx,cz,step=4){
  function cell(x,z,s){
  const X=x+s/2,Z=z+s/2,k=terrainKind(X,Z),y=ground(X,Z),c=colors[k];
  // Water is horizontal at a shared datum. Keep finer shoreline cells even at far LOD.
+ if(s>4&&bridges.some(b=>x<=b.b[0]+4&&x+s>=b.a[0]-4&&z<=b.a[1]+8&&z+s>=b.a[1]-8)){for(let a=x;a<x+s;a+=4)for(let b=z;b<z+s;b+=4)cell(a,b,4);return}
  if(s>4){const kinds=[k,terrainKind(x+2,z+2),terrainKind(x+s-2,z+2),terrainKind(x+2,z+s-2),terrainKind(x+s-2,z+s-2)];if(kinds.includes('water')&&kinds.some(v=>v!=='water')){for(let a=x;a<x+s;a+=4)for(let b=z;b<z+s;b+=4)cell(a,b,4);return}}
  if(k==='water'){const a=[x,WATER_LEVEL,z],b=[x+s,WATER_LEVEL,z],d=[x,WATER_LEVEL,z+s],e=[x+s,WATER_LEVEL,z+s];result.push({vertices:[a,b,d],color:c},{vertices:[b,e,d],color:c});return}
- const base=-8;result.push({x:X,z:Z,y:(y+base)/2,w:s,d:s,h:y-base,color:c});
- if(k==='wood'&&s===4&&((x*17+z*31)&31)===0){result.push({x:X,z:Z,y:y+2,w:.8,d:.8,h:4,color:[.28,.21,.13]},{x:X,z:Z,y:y+4,w:3.4,d:3.4,h:3,color:[.18,.32,.17]})}
+ const crossing=crossingAt(X,Z);const top=crossing?Math.min(y,deckY(crossing,local(crossing,X,Z).t)-.55):y;const base=-8;result.push({x:X,z:Z,y:(top+base)/2,w:s,d:s,h:top-base,color:c});
+ if(!crossing&&k==='wood'&&s===4&&((x*17+z*31)&31)===0){result.push({x:X,z:Z,y:y+2,w:.8,d:.8,h:4,color:[.28,.21,.13]},{x:X,z:Z,y:y+4,w:3.4,d:3.4,h:3,color:[.18,.32,.17]})}
  }
  for(let x=cx*128;x<(cx+1)*128;x+=step)for(let z=cz*128;z<(cz+1)*128;z+=step)if(x>=-4096&&x<4096&&z>=-4096&&z<4096)cell(x,z,step);
  return result;

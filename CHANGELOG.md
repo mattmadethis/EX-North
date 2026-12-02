@@ -97,3 +97,6 @@
 
 ## Stage 2.6.0
 - Stylised Taw Bridge and Long Bridge with walkable decks, ramps, parapets, piers and historic arch detailing. Map crossing lines and location names. Approximate alignment; terrain/water fit requires playtesting.
+
+## Stage 2.6.1
+- Grid-aligned east–west bridge crossings; simplified solid masonry block arches and concrete piers, terrain clearance and wider decks. Long Bridge reduced to four representative arches at game scale.
