@@ -140,3 +140,7 @@
 
 ## Stage 2.8.1
 - Functional bus boarding, arrival points and return/onward services at dry settlement stops. Mission and exploration state retained. Unmapped stops disabled; journey animation deferred.
+
+## Stage 2.8.2
+- Eight-second animated bus transition, original synthesized transport music/engine ambience, departure and arrival cues, optional skip.
+- Advance cycle clock by estimated route time based on mapped stops, distance and simplified average speed; fixed day/night modes unchanged. Reveal arrival only, retain mission progress.
