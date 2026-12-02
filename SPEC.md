@@ -1,4 +1,4 @@
-# Voxel Worlds — Interactive Soundtrack Lab
+# EX34 — Interactive Soundtrack Lab
 
 Master development specification | v0.1 | Year 1, Project 2 — Music Production in Context
 
