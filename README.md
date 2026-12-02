@@ -30,3 +30,6 @@ Reference-inspired coastal and inland relief, Braunton Burrows dune region, four
 
 ## Stage 2.4.3 — 8192 world
 8192 × 8192 game units, fixed 2048 reference coordinate transform (not yet a real geographic CRS), 128-unit chunks, 4-unit near terrain and 16-unit far terrain. G toggles a 16 × 16 development grid; M opens map; Shift boosts travel speed. Horizontal geography scaled independently of buildings and player. True survey coastline/elevation import, seam refinement, graphics benchmarks and VR remain future work.
+
+## Stage 2.4.4 — surveyed geography framework
+British National Grid EPSG:27700, E 220000–280000, N 110000–170000 (60 km square). OS Terrain 50 file format: 1200×1200 little-endian signed 16-bit decimetres, north-first, -32768 means missing. Place north-devon-terrain50.bin in repository root, then open terrain-preview.html. The existing stylised playable geography remains unchanged until real coastline and roads can be aligned to the new CRS. Contains OS data © Crown copyright and database right 2026; https://www.ordnancesurvey.co.uk/opendata/licence.

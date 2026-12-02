@@ -1,0 +1,6 @@
+// OS Terrain 50 regional extract; British National Grid (EPSG:27700).
+// Copyright and database right Crown 2026; OS OpenData licence.
+export const region=Object.freeze({west:220000,east:280000,south:110000,north:170000,cell:50,cols:1200,rows:1200,bounds:4096,noData:-32768});
+export function gridToWorld(e,n){return {x:(e-region.west)/(region.east-region.west)*8192-4096,z:(region.north-n)/(region.north-region.south)*8192-4096}}
+export function worldToGrid(x,z){return {e:region.west+(x+4096)/8192*(region.east-region.west),n:region.north-(z+4096)/8192*(region.north-region.south)}}
+export async function loadTerrain(url=new URL('./north-devon-terrain50.bin',import.meta.url)){const r=await fetch(url);if(!r.ok)throw Error('Terrain file unavailable ('+r.status+')');const buf=await r.arrayBuffer();if(buf.byteLength!==region.rows*region.cols*2)throw Error('Unexpected terrain file size');const view=new DataView(buf);return {at(c,r){if(c<0||r<0||c>=region.cols||r>=region.rows)return null;const v=view.getInt16((r*region.cols+c)*2,true);return v===region.noData?null:v/10},sample(e,n){const x=(e-region.west)/50-.5,y=(region.north-n)/50-.5,c=Math.floor(x),r=Math.floor(y),fx=x-c,fy=y-r;let sum=0,w=0;for(const [dx,dy,k] of [[0,0,(1-fx)*(1-fy)],[1,0,fx*(1-fy)],[0,1,(1-fx)*fy],[1,1,fx*fy]]){const v=this.at(c+dx,r+dy);if(v!==null){sum+=v*k;w+=k}}return w?sum/w:null}}}
