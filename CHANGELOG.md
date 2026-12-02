@@ -69,3 +69,7 @@
 ## Stage 2.5.5
 - Remove circular joins and overlapping shoulder layers; continuous shared-vertex road strips.
 - Restore original OSM centreline points and junction anchors.
+
+## Stage 2.5.6
+- North-facing college entrance, north-side spawn facing the doorway, mirrored interior markers.
+- Versioned geographic module URLs and visible in-game build number to prevent stale road mesh code.

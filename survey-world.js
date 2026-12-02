@@ -8,10 +8,10 @@ function selectARoads(lines){if(lines.length!==1276)throw Error('Expected origin
 
 export const bounds=4096,chunkSize=128,blocks=[],solids=[],houses=[],bridges=[],towns=data.towns,roads=selectARoads(data.roads),coast=data.coast;
 export const campus={x:706,z:1044,w:48,d:40,label:'North Devon College'};
-export const spawn={x:campus.x,z:campus.z+16};
+export const spawn={x:campus.x,z:campus.z-16};
 export const sites=[{id:'forest',label:'Croyde',x:-730,z:119,color:[.35,1,.65]},{id:'cave',label:'Combe Martin',x:1084,z:-969,color:[.55,.65,1]},{id:'mountain',label:'Exmoor',x:2500,z:-500,color:[.8,.95,1]},{id:'ruins',label:'Bideford',x:-637,z:1826,color:[1,.65,.25]}];
 export const interactions=sites.map(s=>({...s,x:s.x+2,z:s.z+2}));
-export const campusPoints=[{id:'mission',label:'Mission terminal',x:campus.x-8,z:campus.z+2},{id:'studio',label:'Recording studio',x:campus.x-8,z:campus.z-5},{id:'exhibition',label:'Creative Industries exhibition',x:campus.x+8,z:campus.z-5}];
+export const campusPoints=[{id:'mission',label:'Mission terminal',x:campus.x-8,z:campus.z-2},{id:'studio',label:'Recording studio',x:campus.x-8,z:campus.z+5},{id:'exhibition',label:'Creative Industries exhibition',x:campus.x+8,z:campus.z+5}];
 const raster=new Uint8Array(1200*1200);for(let r=0;r<1200;r++)for(const [c,n,k] of data.landuse[r]||[])raster.fill(k,r*1200+c,r*1200+c+n);
 const index=(x,z)=>[Math.floor((x+4096)/8192*1200),Math.floor((z+4096)/8192*1200)];
 function cls(x,z){let [c,r]=index(x,z);return c<0||r<0||c>=1200||r>=1200?0:raster[r*1200+c]}
@@ -79,8 +79,8 @@ export function terrainChunk(cx,cz,step=4){const result=[];for(let x=cx*128;x<(c
 function block(x,y,z,w,h,d,color,solid=false){blocks.push({x,y,z,w,h,d,color});if(solid)solids.push({x,z,w,d})}
 const {x:cx,z:cz}=campus,y=campusHeight;
 block(cx,y-.2,cz,48,.4,40,[.48,.49,.47]);
-block(cx,y+2.5,cz-10,28,5,.5,[.68,.65,.58],true);
-for(const s of [-1,1]){block(cx+s*14,y+2.5,cz,.5,5,20,[.68,.65,.58],true);block(cx+s*9,y+2.5,cz+10,10,5,.5,[.68,.65,.58],true);block(cx+s*9,y+3,cz+10.3,6,2,.15,[.35,.62,.72])}
+block(cx,y+2.5,cz+10,28,5,.5,[.68,.65,.58],true);
+for(const s of [-1,1]){block(cx+s*14,y+2.5,cz,.5,5,20,[.68,.65,.58],true);block(cx+s*9,y+2.5,cz-10,10,5,.5,[.68,.65,.58],true);block(cx+s*9,y+3,cz-10.3,6,2,.15,[.35,.62,.72])}
 block(cx,y+5.1,cz,29,.5,21,[.20,.31,.36]);
 for(const p of campusPoints){block(p.x,y+.45,p.z,1.4,.9,1.4,p.id==='exhibition'?[.36,.76,.92]:[.85,.65,.26]);block(p.x,y+1.1,p.z,.6,.4,.6,[.95,.93,.76])}
 for(const s of sites)block(s.x,surface(s.x,s.z)+.2,s.z,2,.4,2,[.45,.48,.43]);
