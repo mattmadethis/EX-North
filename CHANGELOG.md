@@ -121,3 +121,6 @@
 
 ## Stage 2.6.7
 - Roll back 2.6.6 renderer changes after blank green screen report; restore 2.6.5 materials and directional lighting. Version all entry modules to bypass stale cache.
+
+## Stage 2.6.8
+- Visible sun using existing shader, vertex format and depth-tested draw path; no extra shader program or shadow framebuffer. Other rendering unchanged. Live browser verification pending.
