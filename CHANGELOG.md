@@ -100,3 +100,7 @@
 
 ## Stage 2.6.1
 - Grid-aligned east–west bridge crossings; simplified solid masonry block arches and concrete piers, terrain clearance and wider decks. Long Bridge reduced to four representative arches at game scale.
+
+## Stage 2.6.2
+- Restore diagonal bridge alignments, extended to dry banks, solid rotated masonry geometry and blended approaches.
+- Shared exploration fog on both maps; 320-unit reveal radius, fast travel reveals destination only, reset clears exploration.
