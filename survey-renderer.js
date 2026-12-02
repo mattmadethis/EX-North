@@ -1,10 +1,10 @@
 // Small dependency-free WebGL renderer, intentionally replaceable before XR.
-import {sites,surface,inCave,inHouse,daylight,terrainChunk,chunkSize,contactShade} from './survey-world.js?v=288';
+import {sites,surface,inCave,inHouse,daylight,terrainChunk,chunkSize,contactShade} from './survey-world.js?v=289';
 export function renderer(canvas,blocks){const gl=canvas.getContext('webgl',{antialias:true});if(!gl)throw Error('WebGL is unavailable');const vs=`attribute vec3 p;attribute vec3 color;attribute vec3 normal;attribute float material;uniform mat4 matrix;varying vec3 c;varying vec3 world;varying vec3 norm;varying float mat;varying float depth;void main(){gl_Position=matrix*vec4(p,1.);c=color;world=p;norm=normal;mat=material;depth=gl_Position.w;}`;
 const fs=`precision highp float;varying vec3 c;varying vec3 world;varying vec3 norm;varying float mat;varying float depth;uniform vec3 fog;uniform float nearFog;uniform float farFog;uniform float light;uniform vec3 sunDir;uniform float sunPower;uniform vec3 sunTint;uniform vec3 waterEye;uniform float waterTime;uniform float skyTwilight;
 float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 void main(){vec3 n=normalize(norm);vec3 base=c;vec2 uv=abs(n.y)>.65?world.xz:vec2(dot(world.xz,normalize(vec2(n.z,-n.x)+vec2(.0001))),world.y);
-if(mat>5.5){
+if(mat>5.5&&mat<6.5){
 vec3 ray=normalize(world-waterEye);
 float altitude=max(0.,ray.y);
 vec3 zenith=mix(vec3(.018,.028,.085),vec3(.21,.46,.73),sunPower);
@@ -17,7 +17,7 @@ float cover=smoothstep(.65,1.65,cloud)*smoothstep(.06,.26,altitude)*(1.-smoothst
 sky=mix(sky,mix(vec3(.12,.16,.24),vec3(.90,.92,.91),sunPower),cover*.24);
 sky+=sunTint*pow(toward,80.)*.10*sunPower;
 gl_FragColor=vec4(sky,1.);return;}
-if(mat>4.5){gl_FragColor=vec4(sunTint,1.);return;}
+if(mat>4.5&&mat<5.5){gl_FragColor=vec4(sunTint,1.);return;}
 if(mat>3.5&&mat<4.5){
 vec2 q=world.xz;
 float a=dot(q,vec2(1.15,.72))+waterTime*.85;
@@ -32,7 +32,15 @@ float glint=pow(max(0.,dot(reflect(-sunDir,wn),v)),38.);
 vec3 waterColor=reflected+sunTint*glint*.30*sunPower;
 gl_FragColor=vec4(mix(waterColor,fog,smoothstep(nearFog,farFog,depth)),1.);return;
 }
-if(mat>.5&&mat<1.5){float row=floor(uv.y/.28);vec2 tile=vec2(uv.x/.56+mod(row,2.)*.5,uv.y/.28);vec2 f=fract(tile);float mortar=step(.055,min(min(f.x,1.-f.x),min(f.y,1.-f.y)));base*=mix(.67,.90+.20*hash(floor(tile)),mortar);}
+if(mat>6.5){
+float fine=hash(floor(world.xz*2.5));
+float mottled=hash(floor(world.xz*.45));
+float rows=sin(world.x*.85+world.z*.27);
+float field=step(.65,hash(floor(world.xz/32.)));
+float fade=1.-smoothstep(32.,120.,depth);
+base*=1.+fade*((fine-.5)*.13+(mottled-.5)*.14+rows*.035*field);
+}
+else if(mat>.5&&mat<1.5){float row=floor(uv.y/.28);vec2 tile=vec2(uv.x/.56+mod(row,2.)*.5,uv.y/.28);vec2 f=fract(tile);float mortar=step(.055,min(min(f.x,1.-f.x),min(f.y,1.-f.y)));base*=mix(.67,.90+.20*hash(floor(tile)),mortar);}
 else if(mat>1.5&&mat<2.5){base*=.94+.12*hash(floor(uv*5.));}
 else if(mat>2.5){base*=.94+.12*hash(floor(world.xz*9.));}
 float direct=max(0.,dot(n,sunDir));vec3 lit=base*(vec3(.57)+sunTint*direct*.57*sunPower)*light;gl_FragColor=vec4(mix(lit,fog,smoothstep(nearFog,farFog,depth)),1.);}`;
