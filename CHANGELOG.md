@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.4.1 — Expanded North Devon
+- 2048 × 2048 landscape with corrected estuaries and additional settlements.
+- On-demand chunk meshes and expanded map overlay.
+- Route clearance checked programmatically; browser testing pending.
+
 ## 0.2.4 — North Devon foundation
 - Compressed regional coastline, estuaries, road routes, towns, moorland and new mini-map.
 - Retained four audio zones, collectibles, day/night, desktop controls.

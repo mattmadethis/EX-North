@@ -3,3 +3,4 @@
 #map-panel{position:absolute;right:18px;top:58px;padding:5px;background:#102420db;border:1px solid #82977a;border-radius:4px;pointer-events:none;text-align:center;font-size:9px;letter-spacing:2px}#minimap{width:196px;height:196px;display:block}#map-panel div{padding:4px}@media(max-width:600px){#minimap{width:130px;height:130px}#map-panel{right:8px}header{font-size:10px}}
 select{background:#233b32;color:#f4eee1;border:1px solid #82977a;padding:5px;font:inherit}#clock{font-variant-numeric:tabular-nums;color:#ffe1a2}
 #minimap{width:280px;height:280px}@media(max-width:700px){#minimap{width:175px;height:175px}}
+#largeMapPanel{position:absolute;inset:5vh auto auto 50%;transform:translateX(-50%);padding:10px;background:#172b29f5;border:1px solid #82977a;text-align:center;pointer-events:none}#largeMapPanel[hidden]{display:none}#largeMap{width:min(80vh,85vw);height:min(80vh,85vw)}

@@ -21,3 +21,6 @@ Enter cottages through open doors. The day/night cycle lasts six minutes of acti
 
 ## Stage 2.4 — North Devon
 Stylised hand-authored 512 × 512 regional geography, not a surveyed map. Barnstaple spawn; simplified Taw and Torridge, coast, road network, beaches and Exmoor. Bridge crossings are procedural road-over-water surfaces. Existing four audio slots and day/night retained; detailed landmarks and accurate town streets are future work. Water is currently impassable except crossings. Browser verification pending.
+
+## Stage 2.4.1
+2048 × 2048 world; hand-authored coastline and corrected Taw/Torridge topology from reference screenshot. Bideford and Appledore both west of Torridge. Additional villages and roads. Terrain chunks generated on demand and GPU buffers released outside the active area; M opens larger map. Browser and hardware performance not yet verified.
