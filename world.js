@@ -24,6 +24,18 @@ export const sites=[{...by('croyde'),id:'forest',label:'Croyde coast',color:[.35
 routes.cave=[pt('combe'),[53,-145],[61,-145],[61,-151]];
 routes.localNorth=[pt('woolacombe'),pt('mortehoe'),pt('lee'),pt('ilfracombe')];routes.localTaw=[pt('braunton'),pt('chivenor'),[14,22],pt('barnstaple')];routes.localSouth=[pt('barnstaple'),pt('fremington'),[-90,85],[-126,110],pt('bideford')];routes.localEast=[pt('barnstaple'),pt('shirwell'),pt('muddiford'),[-16,-90]];routes.localExmoor=[pt('shirwell'),[100,-50],pt('parracombe'),pt('lynton')];
 for(const t of towns){t.x*=4;t.z*=4}for(const s of sites){s.x*=4;s.z*=4}for(const r of Object.values(routes))for(const p of r){p[0]*=4;p[1]*=4}
+// Four landmark crossings, in compressed world coordinates.
+export const bridges=[
+ {label:'Barnstaple Long Bridge',a:[104,76],b:[104,152],historic:true},
+ {label:'Barnstaple Western Bypass',a:[-8,104],b:[-8,176],historic:false},
+ {label:'Bideford Long Bridge',a:[-604,584],b:[-508,584],historic:true},
+ {label:'Torridge Bridge',a:[-580,444],b:[-460,444],historic:false}
+];
+for(const [i,b] of bridges.entries())routes['bridge'+i]=[b.a,b.b];
+routes.bridgeLinks1=[[104,152],[-8,176],[-176,264]];
+routes.bridgeLinks2=[[-136,-48],[-8,104],[104,76],[56,88]];
+routes.bridgeLinks3=[[-604,584],[-580,444],[-568,308]];
+routes.bridgeLinks4=[[-508,584],[-460,444],[-360,444]];
 export const interactions=sites.map(s=>({...s,x:s.x+2,z:s.z+2}));
 let seed=417;function rand(){seed=(seed*1664525+1013904223)>>>0;return seed/4294967296}
 function block(x,y,z,w,h,d,color,solid=false){blocks.push({x,y,z,w,h,d,color});if(solid)solids.push({x,z,w,d})}
@@ -37,21 +49,47 @@ export const taw=[[-139,39],[-112,28],[-80,23],[-55,29],[-25,27],[5,35],[27,25],
 export const torridge=[[-139,39],[-125,58],[-123,81],[-130,111],[-137,146],[-132,171],[-116,211],[-106,256]].map(p=>p.map(v=>v*4));
 export function water(x,z){if(!inside(x,z,land))return true;return lineDistance(x,z,taw)<(x<-260?34:14)||lineDistance(x,z,torridge)<(z<320?22:13)}
 export function bridge(x,z){return water(x,z)&&pathDistance(x,z)<9&&inside(x,z,land)}
-export function terrainKind(x,z){if(bridge(x,z))return 'bridge';if(water(x,z))return 'water';if(pathDistance(x,z)<6)return 'road';if(towns.some(t=>Math.hypot(x-t.x,z-t.z)<20&&t.id!=='exmoor'))return 'town';if((x<-380&&z<-48&&z>-500)||(x<-580&&z>220&&z<400)){if(lineDistance(x,z,land)<42)return 'sand'}return 'land'}
-export function ground(x,z){if(bridge(x,z))return .4;if(water(x,z))return -1.4;let h=Math.max(0,(x-280)/18)*Math.max(0,1-Math.abs(z+140)/820);let hills=(Math.sin(x*.01125)*Math.cos(z*.00925)+1)*5.5;let near=Math.min(lineDistance(x,z,taw),lineDistance(x,z,torridge));let flat=Math.min(1,near/65);if(towns.some(t=>t.id!=='exmoor'&&Math.hypot(x-t.x,z-t.z)<24))return .35;return Math.round((h+hills*flat)*2)/2}
-export function surface(x,z){return ground(Math.floor(x/8)*8+4,Math.floor(z/8)*8+4)}
+export function dunes(x,z){return !water(x,z)&&x<-365&&x>-535&&z>-90&&z<140&&lineDistance(x,z,taw)>20&&Math.hypot((x+460)/100,(z-20)/130)<1}
+export function terrainKind(x,z){if(bridge(x,z))return 'bridge';if(water(x,z))return 'water';if(pathDistance(x,z)<6)return 'road';if(dunes(x,z))return 'sand';if(towns.some(t=>Math.hypot(x-t.x,z-t.z)<20&&t.id!=='exmoor'))return 'town';if((x<-380&&z<-48&&z>-500)||(x<-580&&z>220&&z<400)){if(lineDistance(x,z,land)<42)return 'sand'}return 'land'}
+// Relief interpreted from the supplied topographic reference: low estuaries,
+// rolling inland ridges, coastal hills and dissected Exmoor upland.
+function bump(x,z,cx,cz,sx,sz,h){return h*Math.exp(-(((x-cx)/sx)**2+((z-cz)/sz)**2))}
+export function ground(x,z){
+ if(bridge(x,z))return .4;if(water(x,z))return -1.4;
+ let near=Math.min(lineDistance(x,z,taw),lineDistance(x,z,torridge)),coast=lineDistance(x,z,land);
+ let flat=Math.min(1,near/100);
+ if(dunes(x,z))return Math.round((1.5+2.4*(1+Math.sin(x*.055+Math.sin(z*.025)))+1.1*Math.cos(z*.045))*2)/2;
+ let relief=bump(x,z,650,-420,410,290,42)+bump(x,z,860,-110,290,450,23)+bump(x,z,-125,-450,260,210,21)+bump(x,z,270,-350,240,235,20)+bump(x,z,-340,730,350,230,13);
+ let ridges=3.8*(1+Math.sin(x*.016+Math.sin(z*.009)*1.8)*Math.cos(z*.019))+2.2*(1+Math.sin(x*.037+z*.018));
+ let valleys=1-.36*Math.exp(-(((x-330-65*Math.sin(z*.008))/75)**2));
+ let h=(relief+ridges)*flat*valleys;
+ let beach=(x<-380&&z>-500&&z<140)|| (x<-580&&z>220&&z<400);
+ if(beach)h*=Math.min(1,coast/60);
+ for(const t of towns){if(t.id==='exmoor')continue;let d=Math.hypot(x-t.x,z-t.z);if(d<40){let k=Math.max(0,Math.min(1,(d-18)/22));h=h*k+(.5+relief*.18*flat)*(1-k)}}
+ return Math.round(Math.max(0,h)*2)/2;
+}
+export function surface(x,z){const h=houses.find(h=>Math.abs(x-h.x)<=3.4&&Math.abs(z-h.z)<=3.4);return h?h.y:ground(Math.floor(x/8)*8+4,Math.floor(z/8)*8+4)}
 export function inCave(x,z){return caveRoof.has((Math.floor(x/2)*2+1)+','+(Math.floor(z/2)*2+1))}
 export function inHouse(x,z){return houses.some(h=>Math.abs(x-h.x)<h.w/2-.2&&Math.abs(z-h.z)<h.d/2-.2)}
 export function daylight(hour){return Math.max(0,Math.min(1,(Math.sin((hour-6)*Math.PI/12)+.12)/.5))}
 export function zone(x,z){if(inCave(x,z))return 'cave';if(x>400&&z<160)return 'mountain';if(x<-280&&z>220)return 'ruins';if(x<-260&&z<60)return 'forest';return 'hub'}
-export function locationName(x,z){if(inCave(x,z))return 'COMBE MARTIN CAVE';let t=towns.reduce((a,b)=>Math.hypot(x-a.x,z-a.z)<Math.hypot(x-b.x,z-b.z)?a:b);return Math.hypot(x-t.x,z-t.z)<45?t.label.toUpperCase():x>400&&z<160?'EXMOOR': 'NORTH DEVON COUNTRYSIDE'}
+export function locationName(x,z){if(inCave(x,z))return 'COMBE MARTIN CAVE';if(dunes(x,z))return 'BRAUNTON BURROWS';let t=towns.reduce((a,b)=>Math.hypot(x-a.x,z-a.z)<Math.hypot(x-b.x,z-b.z)?a:b);return Math.hypot(x-t.x,z-t.z)<45?t.label.toUpperCase():x>400&&z<160?'EXMOOR': 'NORTH DEVON COUNTRYSIDE'}
 const colors={water:[.16,.43,.54],bridge:[.62,.59,.49],road:[.53,.49,.42],town:[.58,.56,.49],sand:[.83,.75,.54],land:[.39,.51,.28]};
 export const chunkSize=128;
 export function terrainChunk(cx,cz){const result=[];for(let x=cx*chunkSize;x<(cx+1)*chunkSize;x+=8)for(let z=cz*chunkSize;z<(cz+1)*chunkSize;z+=8){if(x<-bounds||x>=bounds||z<-bounds||z>=bounds)continue;let X=x+4,Z=z+4,k=terrainKind(X,Z),y=ground(X,Z),c=colors[k],shade=.93+.10*Math.sin(X*17.13+Z*7.37);result.push({x:X,y:y-1.5,z:Z,w:8,h:3,d:8,color:k==='land'?c.map(v=>v*shade):c})}return result}
 // Low-cost terrain landmarks and a few cottages; detailed towns are Stage 2.5.
 function free(x,z,margin=5){return !water(x,z)&&pathDistance(x,z)>margin&&sites.every(s=>Math.hypot(x-s.x,z-s.z)>5)&&solids.every(b=>Math.abs(x-b.x)>b.w/2+2||Math.abs(z-b.z)>b.d/2+2)}
-for(let i=0;i<3600;i++){let x=rand()*1960-980,z=rand()*1960-980;if(!free(x,z,6)||towns.some(t=>Math.hypot(x-t.x,z-t.z)<32)||terrainKind(x,z)==='sand'||x>440&&z<160)continue;let y=surface(x,z),h=3+rand()*4;block(x,y+h/2,z,.8,h,.8,[.34,.24,.15],true);block(x,y+h,z,3,2.5,3,[.22,.38,.19]);block(x,y+h+1.5,z,2,1.4,2,[.30,.47,.24])}
-for(const t of towns.filter(t=>t.id!=='exmoor'&&t.id!=='saunton'))for(const [dx,dz] of [[-16,-16],[16,-16],[-16,16],[16,16],[0,24],[-24,0],[24,0]]){let x=t.x+dx,z=t.z+dz;if(!free(x,z,7)||[-3,3].some(a=>[-3,3].some(b=>water(x+a,z+b)||pathDistance(x+a,z+b)<3.2)))continue;let y=surface(x,z),wall=[.73,.69,.56],roof=[.42,.26,.20];houses.push({x,z,w:6,d:6,facing:1});for(const side of [-1,1])block(x+side*3,y+1.5,z,.4,3,6,wall,true);block(x,y+1.5,z-3,6,3,.4,wall,true);for(const side of [-1,1])block(x+side*2,y+1.5,z+3,2,3,.4,wall,true);block(x,y+2.8,z+3,2,.4,.4,wall);for(let r=0;r<4;r++)block(x,y+3.2+r*.4,z,7-r*1.5,.45,7,roof)}
+for(let i=0;i<3600;i++){let x=rand()*1960-980,z=rand()*1960-980;if(!free(x,z,6)||towns.some(t=>Math.hypot(x-t.x,z-t.z)<32)||(terrainKind(x,z)==='sand'||dunes(x,z))||x>440&&z<160)continue;let y=surface(x,z),h=3+rand()*4;block(x,y+h/2,z,.8,h,.8,[.34,.24,.15],true);block(x,y+h,z,3,2.5,3,[.22,.38,.19]);block(x,y+h+1.5,z,2,1.4,2,[.30,.47,.24])}
+for(const t of towns.filter(t=>t.id!=='exmoor'&&t.id!=='saunton'))for(const [dx,dz] of [[-16,-16],[16,-16],[-16,16],[16,16],[0,24],[-24,0],[24,0]]){let x=t.x+dx,z=t.z+dz;if(!free(x,z,7)||[-3,3].some(a=>[-3,3].some(b=>water(x+a,z+b)||pathDistance(x+a,z+b)<3.2)))continue;let samples=[];for(let a=Math.floor((x-4)/8)*8+4;a<=x+8;a+=8)for(let b=Math.floor((z-4)/8)*8+4;b<=z+8;b+=8){if(Math.abs(a-x)>8||Math.abs(b-z)>8)continue;samples.push({a,b,y:surface(a,b)})}if(samples.some(p=>water(p.a,p.b)||bridge(p.a,p.b)||pathDistance(p.a,p.b)<6))continue;let lo=Math.min(...samples.map(p=>p.y)),hi=Math.max(...samples.map(p=>p.y));if(hi-lo>1.25)continue;let y=hi+.08,wall=[.73,.69,.56],roof=[.42,.26,.20];houses.push({x,z,w:6,d:6,facing:1,y,foundationBottom:lo-.3});block(x,(y+lo-.3)/2,z,6.8,y-lo+.3,6.8,[.45,.43,.38]);for(const side of [-1,1])block(x+side*3,y+1.5,z,.4,3,6,wall,true);block(x,y+1.5,z-3,6,3,.4,wall,true);for(const side of [-1,1])block(x+side*2,y+1.5,z+3,2,3,.4,wall,true);block(x,y+2.8,z+3,2,.4,.4,wall);for(let r=0;r<4;r++)block(x,y+3.2+r*.4,z,7-r*1.5,.45,7,roof)}
+// Landmark bridges: masonry piers/arch-like stepped openings or modern slender supports.
+for(const b of bridges){
+ const [ax,az]=b.a,[bx,bz]=b.b,dx=bx-ax,dz=bz-az,len=Math.hypot(dx,dz),ux=dx/len,uz=dz/len;
+ for(let t=0;t<=len;t+=2){let x=ax+ux*t,z=az+uz*t;if(!water(x,z))continue;
+ block(x,.15,z,Math.abs(ux)>.5?2.05:12,.5,Math.abs(uz)>.5?2.05:12,b.historic?[.64,.59,.49]:[.48,.50,.51]);
+ for(const side of [-1,1])block(x-uz*side*5.8,.82,z+ux*side*5.8,Math.abs(ux)>.5?2.05:.35,.65,Math.abs(uz)>.5?2.05:.35,b.historic?[.72,.67,.56]:[.62,.65,.66]);
+ if(Math.round(t/2)%(b.historic?5:9)===0)block(x,-.65,z,Math.abs(ux)>.5?2.8:8,2.1,Math.abs(uz)>.5?2.8:8,[.46,.45,.42]);
+ }
+}
 // Small coastal rock outcrop with a walkable carved passage.
 const caveSite=sites.find(s=>s.id==='cave');
 for(let x=caveSite.x-12;x<caveSite.x+15;x+=2)for(let z=caveSite.z-12;z<caveSite.z+15;z+=2){let X=x+1,Z=z+1;if(water(X,Z))continue;let h=Math.floor(Math.max(0,1-Math.hypot((X-caveSite.x)/14,(Z-caveSite.z)/15))*22);if(h<2)continue;let y=surface(X,Z);if(pathDistance(X,Z)<5||Math.hypot(X-caveSite.x,Z-caveSite.z)<5){if(h>4){block(X,y+(h+4)/2,Z,2,h-4,2,[.29,.31,.33]);caveRoof.add(X+','+Z)}}else block(X,y+h/2,Z,2,h,2,[.31,.32,.34],true)}

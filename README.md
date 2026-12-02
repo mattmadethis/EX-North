@@ -24,3 +24,6 @@ Stylised hand-authored 512 × 512 regional geography, not a surveyed map. Barnst
 
 ## Stage 2.4.1
 2048 × 2048 world; hand-authored coastline and corrected Taw/Torridge topology from reference screenshot. Bideford and Appledore both west of Torridge. Additional villages and roads. Terrain chunks generated on demand and GPU buffers released outside the active area; M opens larger map. Browser and hardware performance not yet verified.
+
+## Stage 2.4.2
+Reference-inspired coastal and inland relief, Braunton Burrows dune region, four simplified landmark crossings, terrain-aware cottage plots and foundations. Relief is procedural rather than surveyed elevation. Bridge models are simplified, not architectural replicas. Live visual checks pending.

@@ -1,5 +1,10 @@
 # Changelog
 
+## Stage 2.4.2 — Topography and bridges
+- Rolling hills, coastal ridges, Exmoor uplands and low estuaries.
+- Braunton Burrows dunes; four named river crossings.
+- Slope-tested cottage plots and grounded foundations.
+
 ## 0.2.4.1 — Expanded North Devon
 - 2048 × 2048 landscape with corrected estuaries and additional settlements.
 - On-demand chunk meshes and expanded map overlay.
