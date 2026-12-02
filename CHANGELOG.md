@@ -147,3 +147,6 @@
 
 ## Stage 2.8.3a
 - Wall-mounted departures, yellow single-decker, station and college signs with stylised leaf emblem; direct arrivals into gameplay and clearer service labels.
+
+## EX34 identity (2.8.3a)
+- Renamed the game EX34; redesigned launch/pause interface, HUD, bus journey branding, browser title and documentation. Gameplay and version numbering unchanged.
