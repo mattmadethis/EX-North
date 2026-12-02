@@ -78,3 +78,7 @@
 - Publish original geography JSON for automatic loading.
 - True unioned vector road coverage, single tarmac layer, conservative gap connectors and junction-preserving curves.
 - Finer terrain under roads at distant LOD and cached road elevation profiles.
+
+## Stage 2.5.9
+- Repair verified A-road gap between Barnstaple and Chivenor at (364,704) to (373,707).
+- Restore three local junction links; increase directional gap tolerance to 12 world units.

@@ -16,7 +16,7 @@ export function prepareRoads(input){
   for(const [a,b,other] of segments){if(other===l)continue;
    const ux=b[0]-a[0],uz=b[1]-a[1],ll=ux*ux+uz*uz;
    const t=Math.max(0,Math.min(1,((p[0]-a[0])*ux+(p[1]-a[1])*uz)/ll)),v=[a[0]+t*ux,a[1]+t*uz],d=dist(p,v);
-   if(d>8||d<EPS){if(d<EPS){protectedNodes.add(key(a));protectedNodes.add(key(b));}continue}
+   if(d>12||d<EPS){if(d<EPS){protectedNodes.add(key(a));protectedNodes.add(key(b));}continue}
    if((dx*(v[0]-p[0])+dz*(v[1]-p[1]))/(norm*d)<.45)continue;
    if(!best||d<best.d)best={d,v,a,b};
   }

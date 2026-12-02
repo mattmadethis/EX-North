@@ -1,6 +1,6 @@
-import {blocks,spawn,canMove,nearby,zone,sites,interactions,collect,surface,inCave,inHouse,locationName,sector,campusPoints} from './survey-world.js?v=258';
-import {makeMap} from './survey-map.js?v=258';
-import {renderer} from './survey-renderer.js?v=258';import {DemoAudio} from './audio.js';
+import {blocks,spawn,canMove,nearby,zone,sites,interactions,collect,surface,inCave,inHouse,locationName,sector,campusPoints} from './survey-world.js?v=259';
+import {makeMap} from './survey-map.js?v=259';
+import {renderer} from './survey-renderer.js?v=259';import {DemoAudio} from './audio.js';
 const $=id=>document.getElementById(id),canvas=$('view'),menu=$('menu'),audio=new DemoAudio(),keys=new Set(),events=new EventTarget();
 const renderMap=makeMap($('minimap'));const renderLargeMap=makeMap($('largeMap'));let camera={...spawn,yaw:Math.PI,pitch:0},collected=new Set(),playing=false,epoch=0,last=performance.now(),draw,prior='hub',candidate='hub',zoneSince=0,stepAt=0,interactAt=0,latest='Ready',hour=10,clockMode='cycle',grid=false,mission=false;
 for(const [event,action] of [['artifact.collect',()=>audio.collect()],['object.interact',()=>audio.interact()],['world.complete',()=>audio.complete()],['zone.enter',e=>audio.zone(e.detail)],['footstep',()=>audio.step()]])events.addEventListener(event,e=>{action(e);latest=event});
