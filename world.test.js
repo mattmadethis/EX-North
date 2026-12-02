@@ -1,5 +1,5 @@
-import test from 'node:test';import assert from 'node:assert/strict';import {spawn,sites,canMove,nearby,solids,zone,ground,collect} from './world.js';
-test('all four routes open',()=>{assert.ok(canMove(spawn.x,spawn.z));for(const s of sites){for(let t=0;t<=1;t+=.01)assert.ok(canMove(s.x*t,s.z*t),s.id);assert.equal(zone(s.x,s.z),s.id);assert.equal(nearby(s.x,s.z).id,s.id)}});
-test('collision and boundary',()=>{assert.equal(canMove(48,0),false);assert.equal(canMove(solids[0].x,solids[0].z),false)});
+import test from 'node:test';import assert from 'node:assert/strict';import {spawn,sites,routes,canMove,nearby,solids,zone,surface,collect,bounds} from './world.js';
+test('all winding routes open',()=>{assert.ok(canMove(spawn.x,spawn.z));for(const s of sites){const r=routes[s.id];for(let i=1;i<r.length;i++)for(let t=0;t<=1;t+=.01){let x=r[i-1][0]+(r[i][0]-r[i-1][0])*t,z=r[i-1][1]+(r[i][1]-r[i-1][1])*t;assert.ok(canMove(x,z),s.id+' '+x+' '+z)}assert.equal(zone(s.x,s.z),s.id);assert.equal(nearby(s.x,s.z).id,s.id)}});
+test('collision and boundary',()=>{assert.equal(canMove(bounds,0),false);assert.equal(canMove(solids[0].x,solids[0].z),false)});
 test('collect once and reset',()=>{let s=new Set();for(const a of sites){assert.ok(collect(s,a.id));assert.equal(collect(s,a.id),false)}assert.equal(s.size,4);s.clear();assert.equal(s.size,0)});
-test('hub hysteresis and mountain grade',()=>{assert.equal(zone(0,11,'mountain'),'mountain');assert.equal(zone(0,11,'hub'),'hub');assert.ok(ground(0,32)>ground(0,0))});
+test('hub hysteresis and mountain grade',()=>{assert.equal(zone(0,13,'mountain'),'mountain');assert.equal(zone(0,13,'hub'),'hub');assert.ok(surface(0,62)>10)});
