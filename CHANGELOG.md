@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.2 — Exploration and cave redesign
+- Expanded to 240 × 240 units; destinations around 100 units from spawn.
+- Carved irregular tunnel and chamber into continuous stepped rock massif.
+- Removed hub signs; retained paths and live map.
+- Route clearance checked programmatically; browser playtest pending.
+
 ## 0.2.1 — World design and exploration
 - Larger landscape, winding routes, distinct landmarks and zone atmospheres.
 - Live mini-map with heading and crystal progress; labelled hub signs.
