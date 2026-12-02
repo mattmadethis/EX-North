@@ -47,3 +47,7 @@
 ## 0.1.0 — Stage 1
 - Initial hub and forest, desktop navigation, collision, crystal and generated audio.
 - Static deployment; manual browser acceptance testing pending.
+
+## Stage 2.5
+- College start, hall, mission terminal and exhibition portal.
+- Surveyed terrain preview link; preserve uploaded binary.
