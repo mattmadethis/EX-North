@@ -29,7 +29,7 @@ function stationAt(x,z){return Math.abs(x-busStation.x)<=12&&Math.abs(z-busStati
 export const spawn={x:campus.x,z:campus.z-17};
 export const sites=[{id:'forest',label:'Croyde',x:-730,z:119,color:[.35,1,.65]},{id:'cave',label:'Combe Martin',x:1084,z:-969,color:[.55,.65,1]},{id:'mountain',label:'Exmoor',x:2500,z:-500,color:[.8,.95,1]},{id:'ruins',label:'Bideford',x:-637,z:1826,color:[1,.65,.25]}];
 export const interactions=sites.map(s=>({...s,x:s.x+2,z:s.z+2}));
-export const campusPoints=[{id:'mission',label:'Reports terminal',x:campus.x-8,z:campus.z-2},{id:'studio',label:'Recording studio',x:campus.x-8,z:campus.z+5},{id:'exhibition',label:'Creative Industries exhibition',x:campus.x+8,z:campus.z+5}];
+export const campusPoints=[{id:'mission',label:'Information terminal',x:campus.x-8,z:campus.z-2},{id:'studio',label:'Recording studio',x:campus.x-8,z:campus.z+5},{id:'exhibition',label:'Creative Industries exhibition',x:campus.x+8,z:campus.z+5}];
 const raster=new Uint8Array(1200*1200);for(let r=0;r<1200;r++)for(const [c,n,k] of data.landuse[r]||[])raster.fill(k,r*1200+c,r*1200+c+n);
 const index=(x,z)=>[Math.floor((x+4096)/8192*1200),Math.floor((z+4096)/8192*1200)];
 function cls(x,z){let [c,r]=index(x,z);return c<0||r<0||c>=1200||r>=1200?0:raster[r*1200+c]}
@@ -145,12 +145,11 @@ B(0,5.15,0,29,.4,21,trim);B(0,5.7,-2,10,.55,12,stone);B(0,6.05,-2,10.6,.2,12.6,t
 B(0,3.45,-12,8,.35,4.5,trim);
 for(const s of [-1,1]){B(s*3.5,1.65,-13.8,.35,3.3,.35,trim,true);B(s*2.65,1.65,-10,.22,3.3,.45,frame,true)}
 B(0,3.25,-10,5.5,.5,.5,frame);B(0,3.13,-12,3.6,.10,1.3,[.97,.89,.65]);
-B(0,4.55,-10.34,25,1.1,.18,[.18,.30,.34]);signText('NORTH DEVON COLLEGE',cx+1,y+4.55,cz-10.46,17,.72,-1,[.95,.96,.91]);
-for(let i=0;i<5;i++){B(10.8-i*.13,4.25+i*.15,-10.46,.25,.23,.06,[.47,.78,.34]);B(10.8+i*.13,4.25+i*.15,-10.46,.25,.23,.06,[.28,.65,.43])}
+B(0,3.85,-14.25,8,.9,.18,[.18,.30,.34]);signText('NORTH DEVON COLLEGE',cx,y+3.85,cz-14.37,7.4,.65,-1,[.95,.96,.91]);
 // Interior: central aisle remains open; reception counter and reports console to the west.
 B(0,.018,0,27,.036,19,[.57,.59,.55]);B(0,.04,-4,3,.025,10,[.34,.42,.42]);
 B(-8,.6,-1,4.6,1.2,1.15,trim,true);B(-8,1.24,-1,4.9,.12,1.4,[.72,.66,.48]);B(-8,1.65,-1,.95,.65,.22,frame);B(-8,1.65,-1.13,.78,.48,.035,[.35,.76,.70]);
-B(-8,2.7,1.1,5,1.15,.18,[.20,.31,.34]);signText('REPORTS',cx-8,y+2.7,cz+.99,3.8,.48,-1,[.94,.86,.60]);
+B(-8,2.7,1.1,5,1.15,.18,[.20,.31,.34]);signText('INFORMATION',cx-8,y+2.7,cz+.99,3.8,.48,-1,[.94,.86,.60]);
 B(8,2.5,9.66,5,1.6,.16,[.37,.31,.23]);for(const dx of [6.4,8,9.6])B(dx,2.5,9.55,1.2,1.1,.035,[.83,.80,.68]);
 B(0,4.86,0,3,.08,1.2,[.93,.91,.72]);
 for(const p of campusPoints.filter(p=>p.id!=='mission')){block(p.x,y+.45,p.z,1.4,.9,1.4,p.id==='exhibition'?[.36,.76,.92]:[.85,.65,.26]);block(p.x,y+1.1,p.z,.6,.4,.6,[.95,.93,.76])}
