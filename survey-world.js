@@ -88,6 +88,21 @@ export function zone(x,z){let k=environment(x,z);return k==='woodland'?'forest':
 export function locationName(x,z){const b=crossingAt(x,z);if(b)return b.label;if(campusAt(x,z))return 'NORTH DEVON COLLEGE';let t=towns.reduce((a,b)=>Math.hypot(x-a.x,z-a.z)<Math.hypot(x-b.x,z-b.z)?a:b);return (Math.hypot(x-t.x,z-t.z)<100?t.label+' · ':'')+environment(x,z).toUpperCase()}
 export function sector(x,z){return String.fromCharCode(65+Math.max(0,Math.min(15,Math.floor((x+4096)/512))))+(1+Math.max(0,Math.min(15,Math.floor((z+4096)/512))))}
 const colors={water:[.15,.41,.56],bridge:[.62,.60,.52],road:[.48,.47,.43],town:[.57,.56,.51],sand:[.86,.76,.52],wood:[.25,.40,.20],moor:[.48,.43,.31],field:[.48,.58,.29],wetland:[.37,.48,.37],land:[.39,.52,.29]};
+// Ambient contact occlusion: world-space, stable across chunk boundaries.
+export function contactShade(x,z){
+ let shade=1;
+ const smooth=(d,r)=>{let t=Math.max(0,Math.min(1,d/r));return t*t*(3-2*t)};
+ for(const b of bridges){const {t,s}=local(b,x,z);const d=Math.hypot(Math.max(0,-t,t-b.len),Math.max(0,Math.abs(s)-b.width/2));shade=Math.min(shade,.68+.32*smooth(d,5))}
+ const dx=Math.max(0,Math.abs(x-campus.x)-14),dz=Math.max(0,Math.abs(z-campus.z)-10);
+ shade=Math.min(shade,.72+.28*smooth(Math.hypot(dx,dz),7));
+ // Reproduce the tree placement rule around the sample, including adjacent chunks.
+ const ix=Math.floor(x/4)*4,iz=Math.floor(z/4)*4;
+ for(let a=ix-4;a<=ix+4;a+=4)for(let b=iz-4;b<=iz+4;b+=4){
+ if(((a*17+b*31)&31)!==0)continue;
+ const X=a+2,Z=b+2,d=Math.hypot(x-X,z-Z);if(d>=4||approachAt(X,Z)||terrainKind(X,Z)!=='wood')continue;
+ shade=Math.min(shade,.66+.34*smooth(d,4))}
+ return shade;
+}
 export function terrainChunk(cx,cz,step=4){
  const result=[];
  function cell(x,z,s){
@@ -95,8 +110,8 @@ export function terrainChunk(cx,cz,step=4){
  // Water is horizontal at a shared datum. Keep finer shoreline cells even at far LOD.
  if(s>4&&bridges.some(b=>x<=Math.max(b.a[0],b.b[0])+12&&x+s>=Math.min(b.a[0],b.b[0])-12&&z<=Math.max(b.a[1],b.b[1])+12&&z+s>=Math.min(b.a[1],b.b[1])-12)){for(let a=x;a<x+s;a+=4)for(let b=z;b<z+s;b+=4)cell(a,b,4);return}
  if(s>4){const kinds=[k,terrainKind(x+2,z+2),terrainKind(x+s-2,z+2),terrainKind(x+2,z+s-2),terrainKind(x+s-2,z+s-2)];if(kinds.includes('water')&&kinds.some(v=>v!=='water')){for(let a=x;a<x+s;a+=4)for(let b=z;b<z+s;b+=4)cell(a,b,4);return}}
- if(k==='water'){const a=[x,WATER_LEVEL,z],b=[x+s,WATER_LEVEL,z],d=[x,WATER_LEVEL,z+s],e=[x+s,WATER_LEVEL,z+s];result.push({vertices:[a,b,d],color:c,material:4},{vertices:[b,e,d],color:c,material:4});return}
- const crossing=approachAt(X,Z);const q=crossing&&local(crossing,X,Z);const top=y;const base=-8;result.push({x:X,z:Z,y:(top+base)/2,w:s,d:s,h:top-base,color:c});
+ if(k==='water'){const a=[x,WATER_LEVEL,z],b=[x+s,WATER_LEVEL,z],d=[x,WATER_LEVEL,z+s],e=[x+s,WATER_LEVEL,z+s];result.push({vertices:[a,b,d],color:c,material:4,contact:true},{vertices:[b,e,d],color:c,material:4,contact:true});return}
+ const crossing=approachAt(X,Z);const q=crossing&&local(crossing,X,Z);const top=y;const base=-8;result.push({x:X,z:Z,y:(top+base)/2,w:s,d:s,h:top-base,color:c,contact:true});
  if(!crossing&&k==='wood'&&s===4&&((x*17+z*31)&31)===0){result.push({x:X,z:Z,y:y+2,w:.8,d:.8,h:4,color:[.28,.21,.13]},{x:X,z:Z,y:y+4,w:3.4,d:3.4,h:3,color:[.18,.32,.17]})}
  }
  for(let x=cx*128;x<(cx+1)*128;x+=step)for(let z=cz*128;z<(cz+1)*128;z+=step)if(x>=-4096&&x<4096&&z>=-4096&&z<4096)cell(x,z,step);

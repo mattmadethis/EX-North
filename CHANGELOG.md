@@ -127,3 +127,6 @@
 
 ## Stage 2.6.9
 - Water-only shader material with animated normal ripples, sky tint at grazing angles and sun glints. Flat geometry and collisions unchanged. Existing shader and render pass retained; no shadows added.
+
+## Stage 2.7.0
+- Baked ambient contact shading near bridge footprints, college and tree bases, using existing RGB vertex attributes. No extra shader or render pass; flat water and animated water material retained. Approximate static shading, not cast shadows.
