@@ -65,3 +65,7 @@
 
 ## Stage 2.5.4
 - Narrower A-roads and rounded centreline curves across connected road segments.
+
+## Stage 2.5.5
+- Remove circular joins and overlapping shoulder layers; continuous shared-vertex road strips.
+- Restore original OSM centreline points and junction anchors.

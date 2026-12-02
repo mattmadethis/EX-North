@@ -48,3 +48,6 @@ Filters the original ordered 1276-line Devon extract to 488 lines matched to A-n
 
 ## Stage 2.5.4
 Join connected A-road segments where there is no junction; round bends using bounded quadratic curves; preserve junction endpoints. Road width reduced from 8.4 to 5.6 world units including shoulders. Same source JSON and flat cross-section profile retained.
+
+## Stage 2.5.5
+Revert centreline rounding to preserve original OSM vertices. Replace overlapping discs and shoulder polygons with single mitered strips and shared cross-sections; clip triangles at chunk edges. Narrow width retained. Junctions between separate OSM ways and missing non-A-road connectors still require real-world visual inspection.
