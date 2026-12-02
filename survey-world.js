@@ -1,6 +1,6 @@
 // Geographic prototype: OS Terrain 50 + OpenStreetMap Devon. No external runtime dependencies.
 import {loadTerrain,worldToGrid} from './geography.js';
-import {prepareRoads,buildRoadUnion} from './road-union.js?v=2512';
+import {prepareRoads,buildRoadUnion} from './road-union.js?v=260';
 const data=globalThis.voxelGeography??await fetch('./north-devon-geography.json').then(r=>{if(!r.ok)throw Error('Geography JSON not installed');return r.json()});
 const dem=await loadTerrain();
 // Indices matched against the original ordered Devon 2026-12-01 extract by OSM ref=A-number.
@@ -51,7 +51,30 @@ function cornerHeight(x,z){const p=roadProfile(x,z),h=elevation(x,z);if(Math.hyp
 
 function triangleHeight(x,z,x0,z0,step,heights){const u=(x-x0)/step,v=(z-z0)/step,[a,b,c,d]=heights;return u+v<=1?a+(b-a)*u+(c-a)*v:d+(c-d)*(1-u)+(b-d)*(1-v)}
 function corners(x,z,step){return [cornerHeight(x,z),cornerHeight(x+step,z),cornerHeight(x,z+step),cornerHeight(x+step,z+step)]}
-export function surface(x,z){return ground(Math.floor(x/4)*4+2,Math.floor(z/4)*4+2)}
+function naturalSurface(x,z){return ground(Math.floor(x/4)*4+2,Math.floor(z/4)*4+2)}
+// Landmark crossings follow approximate alignments of the original mapped routes.
+function makeCrossing(label,a,b,width,spans,stone){
+ const dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz),ux=dx/len,uz=dz/len;
+ const start=naturalSurface(...a),end=naturalSurface(...b),deck=Math.max(stone?2.5:4,start,end);
+ const ramp=Math.min(len*.22,Math.max(10,Math.abs(deck-start)*3,Math.abs(deck-end)*3));
+ return {label,a,b,width,spans,stone,len,ux,uz,start,end,deck,ramp};
+}
+bridges.push(makeCrossing('Taw Bridge',[703,955],[674,903],5.8,5,false),makeCrossing('Long Bridge',[749,913],[774,887],4.8,16,true));
+function local(b,x,z){const dx=x-b.a[0],dz=z-b.a[1];return {t:dx*b.ux+dz*b.uz,s:-dx*b.uz+dz*b.ux}}
+function deckY(b,t){if(t<b.ramp)return b.start+(b.deck-b.start)*Math.max(0,t/b.ramp);if(t>b.len-b.ramp)return b.end+(b.deck-b.end)*Math.max(0,(b.len-t)/b.ramp);return b.deck}
+function crossingAt(x,z){return bridges.find(b=>{const {t,s}=local(b,x,z);return t>=0&&t<=b.len&&Math.abs(s)<=b.width/2})}
+export function surface(x,z){const b=crossingAt(x,z);return b?deckY(b,local(b,x,z).t):naturalSurface(x,z)}
+function bridgeGeometry(b){
+ const stone=b.stone?[.62,.56,.46]:[.70,.71,.69],top=b.stone?[.47,.45,.40]:[.43,.45,.45];
+ const pt=(t,s,y)=>[b.a[0]+b.ux*t-b.uz*s,y,b.a[1]+b.uz*t+b.ux*s];
+ function quad(a,c,d,e,color){blocks.push({x:(a[0]+c[0]+d[0]+e[0])/4,z:(a[2]+c[2]+d[2]+e[2])/4,vertices:[a,c,d],color},{x:(a[0]+c[0]+d[0]+e[0])/4,z:(a[2]+c[2]+d[2]+e[2])/4,vertices:[a,d,e],color})}
+ function slab(t0,t1,s0,s1,y0,y1,thick,color){const a=pt(t0,s0,y0),c=pt(t1,s0,y1),d=pt(t1,s1,y1),e=pt(t0,s1,y0),lo=p=>[p[0],p[1]-thick,p[2]];quad(a,c,d,e,color);quad(a,lo(a),lo(c),c,stone);quad(e,d,lo(d),lo(e),stone);quad(lo(a),lo(e),lo(d),lo(c),stone)}
+ for(let t=0;t<b.len;t+=1){const u=Math.min(t+1,b.len),y=deckY(b,t),v=deckY(b,u);slab(t,u,-b.width/2,b.width/2,y,v,.55,top);for(const s of [-1,1]){const edge=s*b.width/2;slab(t,u,edge-.13,edge+.13,y+.65,v+.65,.65,stone)}}
+ const left=b.ramp,right=b.len-b.ramp,span=(right-left)/b.spans;
+ for(let i=0;i<=b.spans;i++){const t=left+i*span,pier=b.stone?Math.min(.42,span*.28):1;slab(t-pier/2,t+pier/2,-b.width*.40,b.width*.40,b.deck-.55,b.deck-.55,b.deck+2,stone)}
+ if(b.stone){for(let i=0;i<b.spans;i++){const center=left+(i+.5)*span,r=(span-Math.min(.42,span*.28))/2;for(let j=0;j<10;j++){const t=center-r+2*r*j/10,u=center-r+2*r*(j+1)/10;const arch=q=>Math.max(.25,(b.deck-.65)*Math.sqrt(Math.max(0,1-((q-center)/r)**2)));const h0=arch(t),h1=arch(u);for(const s of [-1,1])quad(pt(t,s*b.width*.48,h0),pt(u,s*b.width*.48,h1),pt(u,s*b.width*.48,b.deck-.5),pt(t,s*b.width*.48,b.deck-.5),stone)}}}
+}
+for(const b of bridges)bridgeGeometry(b);
 // Vector buffer union, then tessellation: exactly one tarmac layer.
 const roadUnion=buildRoadUnion(roads,ROAD_HALF,chunkSize);
 function roadMesh(cx,cz,step){return roadUnion.mesh(cx,cz).map(t=>({vertices:t.map(([x,z])=>[x,(roadProfile(x,z)?.y??elevation(x,z))+.13,z]),color:[.36,.37,.36]}))}
@@ -60,7 +83,7 @@ export function inCave(){return false}export function inHouse(x,z){return campus
 export function daylight(hour){return Math.max(0,Math.min(1,(Math.sin((hour-6)*Math.PI/12)+.12)/.5))}
 export function environment(x,z){if(campusAt(x,z))return 'college';const k=cls(x,z);return ({1:'waterfront',2:'beach / dunes',3:'woodland',4:'moorland',5:'town',6:'countryside',7:'wetland'})[k]||'countryside'}
 export function zone(x,z){let k=environment(x,z);return k==='woodland'?'forest':k==='moorland'?'mountain':k==='beach / dunes'||k==='waterfront'?'ruins':'hub'}
-export function locationName(x,z){if(campusAt(x,z))return 'NORTH DEVON COLLEGE';let t=towns.reduce((a,b)=>Math.hypot(x-a.x,z-a.z)<Math.hypot(x-b.x,z-b.z)?a:b);return (Math.hypot(x-t.x,z-t.z)<100?t.label+' · ':'')+environment(x,z).toUpperCase()}
+export function locationName(x,z){const b=crossingAt(x,z);if(b)return b.label;if(campusAt(x,z))return 'NORTH DEVON COLLEGE';let t=towns.reduce((a,b)=>Math.hypot(x-a.x,z-a.z)<Math.hypot(x-b.x,z-b.z)?a:b);return (Math.hypot(x-t.x,z-t.z)<100?t.label+' · ':'')+environment(x,z).toUpperCase()}
 export function sector(x,z){return String.fromCharCode(65+Math.max(0,Math.min(15,Math.floor((x+4096)/512))))+(1+Math.max(0,Math.min(15,Math.floor((z+4096)/512))))}
 const colors={water:[.15,.41,.56],bridge:[.62,.60,.52],road:[.48,.47,.43],town:[.57,.56,.51],sand:[.86,.76,.52],wood:[.25,.40,.20],moor:[.48,.43,.31],field:[.48,.58,.29],wetland:[.37,.48,.37],land:[.39,.52,.29]};
 export function terrainChunk(cx,cz,step=4){
@@ -85,7 +108,7 @@ block(cx,y+5.1,cz,29,.5,21,[.20,.31,.36]);
 for(const p of campusPoints){block(p.x,y+.45,p.z,1.4,.9,1.4,p.id==='exhibition'?[.36,.76,.92]:[.85,.65,.26]);block(p.x,y+1.1,p.z,.6,.4,.6,[.95,.93,.76])}
 for(const s of sites)block(s.x,surface(s.x,s.z)+.2,s.z,2,.4,2,[.45,.48,.43]);
 for(const s of interactions)block(s.x,surface(s.x,s.z)+.45,s.z,.8,.9,.8,s.color);
-export function canMove(x,z){return Math.abs(x)<4094&&Math.abs(z)<4094&&(campusAt(x,z)||!water(Math.floor(x/4)*4+2,Math.floor(z/4)*4+2))&&!solids.some(b=>Math.abs(x-b.x)<b.w/2+.35&&Math.abs(z-b.z)<b.d/2+.35)}
+export function canMove(x,z){return Math.abs(x)<4094&&Math.abs(z)<4094&&(crossingAt(x,z)||campusAt(x,z)||!water(Math.floor(x/4)*4+2,Math.floor(z/4)*4+2))&&!solids.some(b=>Math.abs(x-b.x)<b.w/2+.35&&Math.abs(z-b.z)<b.d/2+.35)}
 export function nearby(x,z,items=sites){return items.find(s=>Math.hypot(x-s.x,z-s.z)<2.5)}
 export function collect(set,id){if(set.has(id)||!sites.some(s=>s.id===id))return false;set.add(id);return true}
 
@@ -93,3 +116,5 @@ export function collect(set,id){if(set.has(id)||!sites.some(s=>s.id===id))return
 export const travelNames=['Ilfracombe','Bideford','Combe Martin','Lynmouth','Croyde'];
 export function travelDestination(n){const t=towns.find(t=>t.label===travelNames[n-1]);if(!t)return null;
  for(let r=0;r<=100;r+=4){for(let i=0;i<(r?32:1);i++){const a=i*Math.PI/16,x=Math.floor((t.x+r*Math.cos(a))/4)*4+2,z=Math.floor((t.z+r*Math.sin(a))/4)*4+2;if(!water(x,z)&&canMove(x,z)&&[[-1,0],[1,0],[0,-1],[0,1]].every(([dx,dz])=>canMove(x+dx,z+dz)))return {x,z,label:t.label}}}return null}
+
+export function bridgeMove(fromX,fromZ,x,z){const b=crossingAt(fromX,fromZ);if(b&&!crossingAt(x,z)){const {t,s}=local(b,x,z);if(t>0&&t<b.len&&Math.abs(s)>b.width/2)return false}return canMove(x,z)}

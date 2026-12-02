@@ -94,3 +94,6 @@
 ## Stage 2.5.12
 - Solid terrain columns down to common base eliminate floating block gaps.
 - Walking climbs 0.5-unit rises; Space jump clears 1-unit rises; larger steps require detours. Gravity and landing, no fall damage yet.
+
+## Stage 2.6.0
+- Stylised Taw Bridge and Long Bridge with walkable decks, ramps, parapets, piers and historic arch detailing. Map crossing lines and location names. Approximate alignment; terrain/water fit requires playtesting.
