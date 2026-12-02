@@ -85,3 +85,8 @@
 
 ## Stage 2.5.10
 - Handcrafted four-arm roundabout at the college-side road cluster, circular island and flattened junction grade. Existing outer road anchors retained.
+
+## Stage 2.5.11
+- Disable geographic roads, road earthworks and roundabout map marker; retain source code/data.
+- Flat water triangles at shared level, finer mixed shoreline cells.
+- Temporary 1–5 fast travel to Ilfracombe, Bideford, Combe Martin, Lynmouth, Croyde.

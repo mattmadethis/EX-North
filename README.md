@@ -57,3 +57,6 @@ Original geography JSON is hosted at repository root and loaded automatically. A
 
 ## Stage 2.5.10
 The college-side junction is a game-scale four-arm roundabout centered at (723,995), radius 9 world units. It replaces selected local road vectors, retains outer approach anchors and is inserted after automatic gap repair. Flat junction elevation blends back to surveyed road heights. This is an interpretation of the local junction, not a surveyed roundabout. Browser inspection pending.
+
+## Stage 2.5.11
+Road-free exploration trial. Water uses a common horizontal datum (including inland water; not hydrological simulation). Road-derived crossings disabled; independent landmark bridges are not implemented in this geographic build. Number keys 1–5 teleport to nearby dry walkable settlement cells without resetting collectibles. Existing return-to-college menu retained.

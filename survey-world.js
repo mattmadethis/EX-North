@@ -1,6 +1,6 @@
 // Geographic prototype: OS Terrain 50 + OpenStreetMap Devon. No external runtime dependencies.
 import {loadTerrain,worldToGrid} from './geography.js';
-import {prepareRoads,buildRoadUnion} from './road-union.js?v=2510';
+import {prepareRoads,buildRoadUnion} from './road-union.js?v=2511';
 const data=globalThis.voxelGeography??await fetch('./north-devon-geography.json').then(r=>{if(!r.ok)throw Error('Geography JSON not installed');return r.json()});
 const dem=await loadTerrain();
 // Indices matched against the original ordered Devon 2026-12-01 extract by OSM ref=A-number.
@@ -20,7 +20,7 @@ function collegeRoundabout(lines){
  for(const arm of arms){const k=((Math.round(arm.angle*n/(2*Math.PI))%n)+n)%n;prepared.push([arm.anchor,arm.via,ring[k]])}
  prepared.push(ring);return prepared;
 }
-export const bounds=4096,chunkSize=128,blocks=[],solids=[],houses=[],bridges=[],towns=data.towns,roads=selectARoads(data.roads),coast=data.coast;
+export const bounds=4096,chunkSize=128,blocks=[],solids=[],houses=[],bridges=[],towns=data.towns,roads=[],coast=data.coast;
 export const campus={x:706,z:1044,w:48,d:40,label:'North Devon College'};
 export const spawn={x:campus.x,z:campus.z-16};
 export const sites=[{id:'forest',label:'Croyde',x:-730,z:119,color:[.35,1,.65]},{id:'cave',label:'Combe Martin',x:1084,z:-969,color:[.55,.65,1]},{id:'mountain',label:'Exmoor',x:2500,z:-500,color:[.8,.95,1]},{id:'ruins',label:'Bideford',x:-637,z:1826,color:[1,.65,.25]}];
@@ -38,7 +38,8 @@ export function bridge(x,z){return water(x,z)&&height(x,z)!==null&&pathDistance(
 const roundaboutHeight=Math.max(.6,(height(roundabout.x,roundabout.z)??0)/7.324*1.35);
 const campusHeight=Math.max(2,(height(campus.x,campus.z)??47)/7.324*1.35);
 function campusAt(x,z){return Math.abs(x-campus.x)<=24&&Math.abs(z-campus.z)<=20}
-function elevation(x,z){if(campusAt(x,z))return campusHeight;if(bridge(x,z))return .6;if(water(x,z))return -1.4;let h=Math.max(0,height(x,z)/7.324*1.35);let d=Math.max(Math.abs(x-campus.x)-24,Math.abs(z-campus.z)-20);if(d<24)h=campusHeight+(h-campusHeight)*Math.max(0,d/24);return h}
+export const WATER_LEVEL=0;
+function elevation(x,z){if(campusAt(x,z))return campusHeight;if(water(x,z))return WATER_LEVEL;let h=Math.max(0,height(x,z)/7.324*1.35);let d=Math.max(Math.abs(x-campus.x)-24,Math.abs(z-campus.z)-20);if(d<24)h=campusHeight+(h-campusHeight)*Math.max(0,d/24);return h}
 export function ground(x,z){return Math.round(elevation(x,z)*2)/2}
 // Continuous road verges use the same triangular interpolation for physics and geometry.
 const ROAD_HALF=2.8,VERGE=12;
@@ -50,11 +51,11 @@ function cornerHeight(x,z){const p=roadProfile(x,z),h=elevation(x,z);if(Math.hyp
 
 function triangleHeight(x,z,x0,z0,step,heights){const u=(x-x0)/step,v=(z-z0)/step,[a,b,c,d]=heights;return u+v<=1?a+(b-a)*u+(c-a)*v:d+(c-d)*(1-u)+(b-d)*(1-v)}
 function corners(x,z,step){return [cornerHeight(x,z),cornerHeight(x+step,z),cornerHeight(x,z+step),cornerHeight(x+step,z+step)]}
-export function surface(x,z){const x0=Math.floor(x/4)*4,z0=Math.floor(z/4)*4;const p=roadProfile(x,z);if(p&&p.d<=ROAD_HALF&&!campusAt(x,z))return p.y+.13;return roadCell(x0,z0,4)?triangleHeight(x,z,x0,z0,4,corners(x0,z0,4))+(pathDistance(x,z)<=ROAD_HALF?.10:0):ground(x0+2,z0+2)}
+export function surface(x,z){return ground(Math.floor(x/4)*4+2,Math.floor(z/4)*4+2)}
 // Vector buffer union, then tessellation: exactly one tarmac layer.
 const roadUnion=buildRoadUnion(roads,ROAD_HALF,chunkSize);
 function roadMesh(cx,cz,step){return roadUnion.mesh(cx,cz).map(t=>({vertices:t.map(([x,z])=>[x,(roadProfile(x,z)?.y??elevation(x,z))+.13,z]),color:[.36,.37,.36]}))}
-export function terrainKind(x,z){if(Math.hypot(x-roundabout.x,z-roundabout.z)<roundabout.r-roundabout.half)return 'land';if(campusAt(x,z))return 'town';if(bridge(x,z))return 'bridge';if(water(x,z))return 'water';if(pathDistance(x,z)<ROAD_HALF)return 'road';return ({2:'sand',3:'wood',4:'moor',5:'town',6:'field',7:'wetland'})[cls(x,z)]||'land'}
+export function terrainKind(x,z){if(campusAt(x,z))return 'town';if(water(x,z))return 'water';return ({2:'sand',3:'wood',4:'moor',5:'town',6:'field',7:'wetland'})[cls(x,z)]||'land'}
 export function inCave(){return false}export function inHouse(x,z){return campusAt(x,z)&&Math.abs(x-campus.x)<14&&Math.abs(z-campus.z)<10}
 export function daylight(hour){return Math.max(0,Math.min(1,(Math.sin((hour-6)*Math.PI/12)+.12)/.5))}
 export function environment(x,z){if(campusAt(x,z))return 'college';const k=cls(x,z);return ({1:'waterfront',2:'beach / dunes',3:'woodland',4:'moorland',5:'town',6:'countryside',7:'wetland'})[k]||'countryside'}
@@ -62,15 +63,19 @@ export function zone(x,z){let k=environment(x,z);return k==='woodland'?'forest':
 export function locationName(x,z){if(campusAt(x,z))return 'NORTH DEVON COLLEGE';let t=towns.reduce((a,b)=>Math.hypot(x-a.x,z-a.z)<Math.hypot(x-b.x,z-b.z)?a:b);return (Math.hypot(x-t.x,z-t.z)<100?t.label+' · ':'')+environment(x,z).toUpperCase()}
 export function sector(x,z){return String.fromCharCode(65+Math.max(0,Math.min(15,Math.floor((x+4096)/512))))+(1+Math.max(0,Math.min(15,Math.floor((z+4096)/512))))}
 const colors={water:[.15,.41,.56],bridge:[.62,.60,.52],road:[.48,.47,.43],town:[.57,.56,.51],sand:[.86,.76,.52],wood:[.25,.40,.20],moor:[.48,.43,.31],field:[.48,.58,.29],wetland:[.37,.48,.37],land:[.39,.52,.29]};
-export function terrainChunk(cx,cz,step=4){const result=[];for(let x=cx*128;x<(cx+1)*128;x+=step)for(let z=cz*128;z<(cz+1)*128;z+=step){if(x<-4096||x>=4096||z<-4096||z>=4096)continue;let X=x+step/2,Z=z+step/2,k=terrainKind(X,Z),y=ground(X,Z),base=({2:'sand',3:'wood',4:'moor',5:'town',6:'field',7:'wetland'})[cls(X,Z)]||'land',c=colors[k==='road'?base:k];
- if(step>4&&roadCell(x,z,step)){for(let sx=x;sx<x+step;sx+=4)for(let sz=z;sz<z+step;sz+=4){const X=sx+2,Z=sz+2,k=terrainKind(X,Z),base=({2:'sand',3:'wood',4:'moor',5:'town',6:'field',7:'wetland'})[cls(X,Z)]||'land',c=colors[k==='road'?base:k];const [a,b,c0,d]=corners(sx,sz,4),p=[[sx,a,sz],[sx+4,b,sz],[sx,c0,sz+4],[sx+4,d,sz+4]];result.push({vertices:[p[0],p[1],p[2]],color:c},{vertices:[p[1],p[3],p[2]],color:c});for(const [i,j] of [[0,1],[1,3],[3,2],[2,0]]){const v=p[i],u=p[j],lo=Math.min(v[1],u[1])-5,vl=[v[0],lo,v[2]],ul=[u[0],lo,u[2]];result.push({vertices:[v,u,vl],color:c.map(n=>n*.8)},{vertices:[u,ul,vl],color:c.map(n=>n*.8)})}}}else if(roadCell(x,z,step)){
-  const [a,b,c0,d]=corners(x,z,step),p=[[x,a,z],[x+step,b,z],[x,c0,z+step],[x+step,d,z+step]];
-  result.push({vertices:[p[0],p[1],p[2]],color:c},{vertices:[p[1],p[3],p[2]],color:c});
-  // Vertical skirts meet the adjoining block terrain; no open gaps at the verge.
-  for(const [i,j] of [[0,1],[1,3],[3,2],[2,0]]){const v=p[i],u=p[j],lo=Math.min(v[1],u[1],y)-5,vl=[v[0],lo,v[2]],ul=[u[0],lo,u[2]];result.push({vertices:[v,u,vl],color:c.map(n=>n*.8)},{vertices:[u,ul,vl],color:c.map(n=>n*.8)})}
- }else result.push({x:X,z:Z,y:y-2,w:step,d:step,h:4,color:c});
- if(k==='wood'&&step===4&&pathDistance(X,Z)>VERGE&&((x*17+z*31)&31)===0){result.push({x:X,z:Z,y:y+2,w:.8,d:.8,h:4,color:[.28,.21,.13]},{x:X,z:Z,y:y+4,w:3.4,d:3.4,h:3,color:[.18,.32,.17]})}
- }return result.concat(roadMesh(cx,cz,step))}
+export function terrainChunk(cx,cz,step=4){
+ const result=[];
+ function cell(x,z,s){
+ const X=x+s/2,Z=z+s/2,k=terrainKind(X,Z),y=ground(X,Z),c=colors[k];
+ // Water is horizontal at a shared datum. Keep finer shoreline cells even at far LOD.
+ if(s>4){const kinds=[k,terrainKind(x+2,z+2),terrainKind(x+s-2,z+2),terrainKind(x+2,z+s-2),terrainKind(x+s-2,z+s-2)];if(kinds.includes('water')&&kinds.some(v=>v!=='water')){for(let a=x;a<x+s;a+=4)for(let b=z;b<z+s;b+=4)cell(a,b,4);return}}
+ if(k==='water'){const a=[x,WATER_LEVEL,z],b=[x+s,WATER_LEVEL,z],d=[x,WATER_LEVEL,z+s],e=[x+s,WATER_LEVEL,z+s];result.push({vertices:[a,b,d],color:c},{vertices:[b,e,d],color:c});return}
+ result.push({x:X,z:Z,y:y-2,w:s,d:s,h:4,color:c});
+ if(k==='wood'&&s===4&&((x*17+z*31)&31)===0){result.push({x:X,z:Z,y:y+2,w:.8,d:.8,h:4,color:[.28,.21,.13]},{x:X,z:Z,y:y+4,w:3.4,d:3.4,h:3,color:[.18,.32,.17]})}
+ }
+ for(let x=cx*128;x<(cx+1)*128;x+=step)for(let z=cz*128;z<(cz+1)*128;z+=step)if(x>=-4096&&x<4096&&z>=-4096&&z<4096)cell(x,z,step);
+ return result;
+}
 function block(x,y,z,w,h,d,color,solid=false){blocks.push({x,y,z,w,h,d,color});if(solid)solids.push({x,z,w,d})}
 const {x:cx,z:cz}=campus,y=campusHeight;
 block(cx,y-.2,cz,48,.4,40,[.48,.49,.47]);
@@ -80,6 +85,11 @@ block(cx,y+5.1,cz,29,.5,21,[.20,.31,.36]);
 for(const p of campusPoints){block(p.x,y+.45,p.z,1.4,.9,1.4,p.id==='exhibition'?[.36,.76,.92]:[.85,.65,.26]);block(p.x,y+1.1,p.z,.6,.4,.6,[.95,.93,.76])}
 for(const s of sites)block(s.x,surface(s.x,s.z)+.2,s.z,2,.4,2,[.45,.48,.43]);
 for(const s of interactions)block(s.x,surface(s.x,s.z)+.45,s.z,.8,.9,.8,s.color);
-export function canMove(x,z){return Math.abs(x)<4094&&Math.abs(z)<4094&&(campusAt(x,z)||!water(x,z)||bridge(x,z))&&!solids.some(b=>Math.abs(x-b.x)<b.w/2+.35&&Math.abs(z-b.z)<b.d/2+.35)}
+export function canMove(x,z){return Math.abs(x)<4094&&Math.abs(z)<4094&&(campusAt(x,z)||!water(x,z))&&!solids.some(b=>Math.abs(x-b.x)<b.w/2+.35&&Math.abs(z-b.z)<b.d/2+.35)}
 export function nearby(x,z,items=sites){return items.find(s=>Math.hypot(x-s.x,z-s.z)<2.5)}
 export function collect(set,id){if(set.has(id)||!sites.some(s=>s.id===id))return false;set.add(id);return true}
+
+// Temporary development fast travel: find safe dry terrain near the actual settlement.
+export const travelNames=['Ilfracombe','Bideford','Combe Martin','Lynmouth','Croyde'];
+export function travelDestination(n){const t=towns.find(t=>t.label===travelNames[n-1]);if(!t)return null;
+ for(let r=0;r<=100;r+=4){for(let i=0;i<(r?32:1);i++){const a=i*Math.PI/16,x=Math.floor((t.x+r*Math.cos(a))/4)*4+2,z=Math.floor((t.z+r*Math.sin(a))/4)*4+2;if(!water(x,z)&&canMove(x,z)&&[[-1,0],[1,0],[0,-1],[0,1]].every(([dx,dz])=>canMove(x+dx,z+dz)))return {x,z,label:t.label}}}return null}
