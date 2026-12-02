@@ -164,15 +164,15 @@ B(0,4.86,0,3,.08,1.2,[.93,.91,.72]);
 for(const p of campusPoints.filter(p=>p.id!=='mission')){block(p.x,y+.45,p.z,1.4,.9,1.4,p.id==='exhibition'?[.36,.76,.92]:[.85,.65,.26]);block(p.x,y+1.1,p.z,.6,.4,.6,[.95,.93,.76])}
 // Open-front bus station with three sheltered bays, benches and departure terminal.
 {const {x,z,y}=busStation;block(x,y-.16,z,20,.3,20,[.40,.43,.42]);
-block(x,y+1.5,z-8,18,3,.5,[.62,.58,.50],true);
-block(x,y+3.2,z-3,19,.45,11,[.22,.34,.38]);
-for(const dx of [-9,-3,3,9]){block(x+dx,y+1.5,z+2,.35,3,.35,[.35,.40,.40],true)}
+block(x,y+2.1,z-8,18,4.2,.5,[.62,.58,.50],true);
+block(x,y+4.4,z-3,19,.45,11,[.22,.34,.38]);
+for(const dx of [-9,-3,3,9]){block(x+dx,y+2.1,z+2,.35,4.2,.35,[.35,.40,.40],true)}
 for(const dx of [-6,0,6]){block(x+dx,y+.45,z-6,4,.35,.8,[.37,.31,.23]);block(x+dx,y+1.9,z-7.65,2,.8,.12,[.28,.48,.55]);}
 block(x,y+1.9,z-7.55,4,1.4,.22,[.13,.21,.23]);block(x,y+1.9,z-7.40,3.7,1.1,.05,[.88,.69,.29]);
 const bx=x+6,bz=z-2.5;block(bx,y+1.48,bz,2.6,2.45,7.6,[.91,.68,.08],true);block(bx,y+2.78,bz,2.5,.22,7.4,[.96,.78,.22]);
 for(const side of [-1,1]){for(let j=-2.6;j<=2.6;j+=1.3)block(bx+side*1.32,y+2.15,bz+j,.06,.82,1.12,[.19,.32,.39]);for(const j of [-2.45,2.45])block(bx+side*1.19,y+.46,bz+j,.48,.85,.85,[.10,.12,.13]);}
 block(bx,y+2.15,bz+3.82,2.15,.86,.06,[.19,.32,.39]);
-block(x,y+3.2,z+2.54,15,1.1,.18,[.18,.30,.34]);signText('BUS STATION',x,y+3.2,z+2.66,10,.65,1,[.94,.87,.62]);
+block(x,y+4.4,z+2.54,15,1.1,.18,[.18,.30,.34]);signText('BUS STATION',x,y+4.4,z+2.66,10,.65,1,[.94,.87,.62]);
 signText('DEPARTURES',x,y+1.9,z-7.36,2.5,.30,1,[.12,.18,.19]);
 }
 for(const s of sites)block(s.x,surface(s.x,s.z)+.2,s.z,2,.4,2,[.45,.48,.43]);
@@ -191,7 +191,17 @@ export function bridgeMove(fromX,fromZ,x,z){const b=crossingAt(fromX,fromZ);if(b
 // Double-sided black-and-white bus stop flag, modelled on the supplied sign.
 const stopFlag=(()=>{const canvas=document.createElement('canvas');canvas.width=160;canvas.height=133;const g=canvas.getContext('2d');g.fillStyle='#000';g.fillRect(0,0,160,133);g.fillStyle='#fff';function round(x,y,w,h,r){g.beginPath();g.roundRect(x,y,w,h,r);g.fill()}round(3,3,154,92,3);round(3,98,154,32,3);g.fillStyle='#000';g.beginPath();g.moveTo(16,28);g.lineTo(138,28);g.quadraticCurveTo(146,28,146,37);g.lineTo(146,60);g.lineTo(117,66);g.lineTo(18,66);g.quadraticCurveTo(14,66,14,61);g.lineTo(14,48);g.lineTo(16,47);g.closePath();g.fill();g.fillStyle='#fff';round(22,35,8,27,2);for(const x of [36,63,90,117])round(x,35,23,12,2);for(const x of [44,110]){g.fillStyle='#fff';g.beginPath();g.arc(x,64,8.4,0,Math.PI*2);g.fill();g.fillStyle='#000';g.beginPath();g.arc(x,64,6.8,0,Math.PI*2);g.fill();g.fillStyle='#fff';g.beginPath();g.arc(x,64,3.3,0,Math.PI*2);g.fill()}g.fillStyle='#000';g.font='bold 20px Arial, sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('Bus Stop',80,115);const pixels=g.getImageData(0,0,160,133).data,runs=[];for(let j=0;j<133;j++){let i=0;while(i<160){if(pixels[(j*160+i)*4]<128){i++;continue}let k=i+1;while(k<160&&pixels[(j*160+k)*4]>=128)k++;runs.push([i,k,j]);i=k}}return runs})();
 function busStopSign(x,y,z){const w=1.12,h=w*133/160,cy=y+2.03,scale=w/160;const poleH=cy-y-h/2;block(x,y+poleH/2,z,.12,poleH,.12,[.24,.28,.29]);block(x,cy,z,w,h,.10,[.035,.035,.035]);for(const face of [-1,1])for(const [i,k,j] of stopFlag)block(x+face*((i+k)/2-80)*scale,cy+(66.5-j-.5)*scale,z+face*.054,(k-i)*scale,scale,.006,[.96,.96,.94]);}
+// Open-front roadside shelter with a vending bay on the right.
+function stopShelter(x,y,z){const frame=[.18,.25,.27],panel=[.34,.52,.57],roof=[.23,.33,.35],base=[.52,.53,.50];const B=(dx,dy,dz,w,h,d,col,solid=false)=>block(x+dx,y+dy,z+dz,w,h,d,col,solid);
+B(0,-.08,-1,7.6,.16,5.4,base);B(0,4.25,-1,7.8,.32,5.5,roof);B(0,4.04,1.65,7.8,.28,.18,frame);
+for(const dx of [-3.6,3.6])for(const dz of [-3.5,1.5])B(dx,2.05,dz,.18,4.1,.18,frame,true);
+B(0,1.95,-3.5,7.2,3.9,.16,panel,true);for(const dx of [-3.5,-1.2,1.2,3.5])B(dx,2,-3.38,.1,4,.1,frame);
+B(-3.6,1.85,-2.15,.12,3.7,2.5,panel,true);B(3.6,1.85,-2.15,.12,3.7,2.5,panel,true);
+B(-1.4,.53,-2.62,3.3,.17,.75,[.43,.32,.21],true);for(const dx of [-2.7,-.1])B(dx,.25,-2.62,.18,.5,.55,frame);
+B(-1.4,1.08,-3.12,3.3,.65,.12,[.43,.32,.21]);B(0,4.03,-.3,2.8,.04,.4,[.95,.93,.78]);
+busStopSign(x-3.9,y,z+1.7);
+}
 // Stops occupy verified dry terrain cells; missing settlement anchors remain unavailable.
 export const busStops=[{label:'Barnstaple',x:busBoard.x,z:busBoard.z,arrivalX:busStation.x,arrivalZ:busStation.z-3}];
-for(const label of new Set(busRoutes.flatMap(r=>r.stops))){const t=towns.find(t=>t.label===label);if(!t)continue;let best=null;for(let radius=0;radius<=100;radius+=4){for(let i=0;i<(radius?32:1);i++){const a=i*Math.PI/16,x=Math.floor((t.x+radius*Math.cos(a))/4)*4+2,z=Math.floor((t.z+radius*Math.sin(a))/4)*4+2,y=surface(x,z);if(!canMove(x,z)||water(x,z)||approachAt(x,z))continue; if(![[0,0],[4,0],[-4,0],[0,4],[0,-4],[0,2]].every(([dx,dz])=>canMove(x+dx,z+dz)&&Math.abs(surface(x+dx,z+dz)-y)<=.5))continue;best={label,x,z,arrivalX:x,arrivalZ:z+2};break}if(best)break}if(!best)continue;busStops.push(best);const {x,z}=best,y=surface(x,z);busStopSign(x,y,z);}
+for(const label of new Set(busRoutes.flatMap(r=>r.stops))){const t=towns.find(t=>t.label===label);if(!t)continue;let best=null;for(let radius=0;radius<=100;radius+=4){for(let i=0;i<(radius?32:1);i++){const a=i*Math.PI/16,x=Math.floor((t.x+radius*Math.cos(a))/4)*4+2,z=Math.floor((t.z+radius*Math.sin(a))/4)*4+2,y=surface(x,z);if(!canMove(x,z)||water(x,z)||approachAt(x,z))continue; if(![[0,0],[4,0],[-4,0],[0,4],[0,-4],[0,2],[-4,-4],[4,-4],[-4,4],[4,4]].every(([dx,dz])=>canMove(x+dx,z+dz)&&Math.abs(surface(x+dx,z+dz)-y)<=.5))continue;best={label,x,z,arrivalX:x,arrivalZ:z+2};break}if(best)break}if(!best)continue;busStops.push(best);const {x,z}=best,y=surface(x,z);stopShelter(x,y,z);}
 export function nearBusStop(x,z){return busStops.find(s=>Math.hypot(x-s.x,z-s.z)<4)}
