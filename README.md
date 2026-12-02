@@ -27,3 +27,6 @@ Stylised hand-authored 512 × 512 regional geography, not a surveyed map. Barnst
 
 ## Stage 2.4.2
 Reference-inspired coastal and inland relief, Braunton Burrows dune region, four simplified landmark crossings, terrain-aware cottage plots and foundations. Relief is procedural rather than surveyed elevation. Bridge models are simplified, not architectural replicas. Live visual checks pending.
+
+## Stage 2.4.3 — 8192 world
+8192 × 8192 game units, fixed 2048 reference coordinate transform (not yet a real geographic CRS), 128-unit chunks, 4-unit near terrain and 16-unit far terrain. G toggles a 16 × 16 development grid; M opens map; Shift boosts travel speed. Horizontal geography scaled independently of buildings and player. True survey coastline/elevation import, seam refinement, graphics benchmarks and VR remain future work.

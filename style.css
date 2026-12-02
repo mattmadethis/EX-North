@@ -4,3 +4,4 @@
 select{background:#233b32;color:#f4eee1;border:1px solid #82977a;padding:5px;font:inherit}#clock{font-variant-numeric:tabular-nums;color:#ffe1a2}
 #minimap{width:280px;height:280px}@media(max-width:700px){#minimap{width:175px;height:175px}}
 #largeMapPanel{position:absolute;inset:5vh auto auto 50%;transform:translateX(-50%);padding:10px;background:#172b29f5;border:1px solid #82977a;text-align:center;pointer-events:none}#largeMapPanel[hidden]{display:none}#largeMap{width:min(80vh,85vw);height:min(80vh,85vw)}
+#gridInfo{position:absolute;left:20px;top:100px;background:#142720d9;padding:8px;font:12px monospace}

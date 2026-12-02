@@ -1,5 +1,10 @@
 # Changelog
 
+## Stage 2.4.3 — 8192 expansion
+- Larger world, reference coordinate conversion, local terrain detail and development grid.
+- Fast travel movement with Shift; houses and landmarks retain human scale.
+- Browser performance testing pending.
+
 ## Stage 2.4.2 — Topography and bridges
 - Rolling hills, coastal ridges, Exmoor uplands and low estuaries.
 - Braunton Burrows dunes; four named river crossings.
