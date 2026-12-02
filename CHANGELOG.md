@@ -110,3 +110,7 @@
 
 ## Stage 2.6.4
 - Reduce Taw Bridge to 56 units and Long Bridge to 22 units; relocate Long Bridge to approximate heritage grid reference SS55773293. Local authored water/bank corridors fit the crossings rather than lengthening decks. Simplified waterfront, not a surveyed river model.
+
+## Stage 2.6.5
+- Remove bridge-adjacent terrain cuts and redundant internal deck/rail caps; offset deck slightly above landing.
+- Procedural masonry mortar, concrete and walkway variation; per-face normals and time-dependent directional sunlight. No cast shadows yet.

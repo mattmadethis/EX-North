@@ -1,6 +1,6 @@
 // Geographic prototype: OS Terrain 50 + OpenStreetMap Devon. No external runtime dependencies.
 import {loadTerrain,worldToGrid} from './geography.js';
-import {prepareRoads,buildRoadUnion} from './road-union.js?v=264';
+import {prepareRoads,buildRoadUnion} from './road-union.js?v=265';
 const data=globalThis.voxelGeography??await fetch('./north-devon-geography.json').then(r=>{if(!r.ok)throw Error('Geography JSON not installed');return r.json()});
 const dem=await loadTerrain();
 // Indices matched against the original ordered Devon 2026-12-01 extract by OSM ref=A-number.
@@ -59,7 +59,7 @@ function makeCrossing(label,c,dir,len,width,spans,stone){
 }
 bridges.push(makeCrossing('Taw Bridge',[688,930],[-29,-52],56,4.5,5,false),makeCrossing('Long Bridge',[788,965],[.72,-.69],22,3.6,4,true));
 function local(b,x,z){const dx=x-b.a[0],dz=z-b.a[1];return {t:dx*b.ux+dz*b.uz,s:-dx*b.uz+dz*b.ux}}
-function deckY(b,t){if(t<b.ramp)return b.start+(b.deck-b.start)*Math.max(0,t/b.ramp);if(t>b.len-b.ramp)return b.end+(b.deck-b.end)*Math.max(0,(b.len-t)/b.ramp);return b.deck}
+function deckY(b,t){if(t<b.ramp)return .035+b.start+(b.deck-b.start)*Math.max(0,t/b.ramp);if(t>b.len-b.ramp)return .035+b.end+(b.deck-b.end)*Math.max(0,(b.len-t)/b.ramp);return b.deck+.035}
 function crossingAt(x,z){return bridges.find(b=>{const {t,s}=local(b,x,z);return t>=-1e-6&&t<=b.len+1e-6&&Math.abs(s)<=b.width/2})}
 function waterfront(x,z){for(const b of bridges){const {t,s}=local(b,x,z);if(t< -20||t>b.len+20||Math.abs(s)>12)continue;const wet=t>b.ramp&&t<b.len-b.ramp;return {b,t,s,wet}}return null}
 function approachAt(x,z){return bridges.find(b=>{const {t,s}=local(b,x,z);return t>=-16&&t<=b.len+16&&Math.abs(s)<=b.width/2+3})}
@@ -67,11 +67,11 @@ export function surface(x,z){const b=crossingAt(x,z);return b?deckY(b,local(b,x,
 function bridgeGeometry(b){
  const stone=b.stone?[.61,.55,.44]:[.71,.72,.70],top=[.46,.46,.43];
  const pt=(t,s,y)=>[b.a[0]+b.ux*t-b.uz*s,y,b.a[1]+b.uz*t+b.ux*s];
- function quad(a,c,d,e,color){const x=(a[0]+c[0]+d[0]+e[0])/4,z=(a[2]+c[2]+d[2]+e[2])/4;blocks.push({x,z,vertices:[a,c,d],color},{x,z,vertices:[a,d,e],color})}
- function prism(t0,t1,s0,s1,lo0,lo1,hi0,hi1,col){const a=pt(t0,s0,hi0),c=pt(t1,s0,hi1),d=pt(t1,s1,hi1),e=pt(t0,s1,hi0),A=pt(t0,s0,lo0),C=pt(t1,s0,lo1),D=pt(t1,s1,lo1),E=pt(t0,s1,lo0);quad(a,c,d,e,col);quad(A,E,D,C,stone);quad(a,A,C,c,stone);quad(e,d,D,E,stone);quad(a,e,E,A,stone);quad(c,C,D,d,stone)}
+ function quad(a,c,d,e,color,material=0){const x=(a[0]+c[0]+d[0]+e[0])/4,z=(a[2]+c[2]+d[2]+e[2])/4;blocks.push({x,z,vertices:[a,c,d],color,material},{x,z,vertices:[a,d,e],color,material})}
+ function prism(t0,t1,s0,s1,lo0,lo1,hi0,hi1,col,continuous=false){const a=pt(t0,s0,hi0),c=pt(t1,s0,hi1),d=pt(t1,s1,hi1),e=pt(t0,s1,hi0),A=pt(t0,s0,lo0),C=pt(t1,s0,lo1),D=pt(t1,s1,lo1),E=pt(t0,s1,lo0);const mat=b.stone?1:2,topMat=col===top?3:mat;quad(a,c,d,e,col,topMat);quad(A,E,D,C,stone,mat);quad(a,A,C,c,stone,mat);quad(e,d,D,E,stone,mat);if(!continuous||t0<1e-6)quad(a,e,E,A,stone,mat);if(!continuous||t1>b.len-1e-6)quad(c,C,D,d,stone,mat)}
  const half=b.width/2;
  const knots=[0,b.ramp,b.len-b.ramp,b.len].sort((a,b)=>a-b);
- for(let i=1;i<knots.length;i++){const t=knots[i-1],u=knots[i],y=deckY(b,t),v=deckY(b,u);for(let j=t;j<u-1e-6;j+=2){let k=Math.min(j+2,u),h=deckY(b,j),q=deckY(b,k);prism(j,k,-half,half,h-.5,q-.5,h,q,top);for(const s of [-1,1])prism(j,k,s*half-.16,s*half+.16,h,q,h+.65,q+.65,stone)}}
+ for(let i=1;i<knots.length;i++){const t=knots[i-1],u=knots[i],y=deckY(b,t),v=deckY(b,u);for(let j=t;j<u-1e-6;j+=2){let k=Math.min(j+2,u),h=deckY(b,j),q=deckY(b,k);prism(j,k,-half,half,h-.5,q-.5,h,q,top,true);for(const s of [-1,1])prism(j,k,s*half-.16,s*half+.16,h,q,h+.65,q+.65,stone,true)}}
  const left=b.ramp,right=b.len-b.ramp,span=(right-left)/b.spans;
  for(let i=0;i<=b.spans;i++){const t=left+i*span,p=b.stone?Math.min(.6,span*.18):1.2;prism(t-p,t+p,-half*.8,half*.8,-1,-1,b.deck-.5,b.deck-.5,stone)}
  if(b.stone)for(let i=0;i<b.spans;i++){const c=left+(i+.5)*span,r=span/2;for(let j=0;j<12;j++){const t=c-r+j*span/12,u=t+span/12;const arch=q=>Math.max(.2,(b.deck-.65)*Math.sqrt(Math.max(0,1-((q-c)/r)**2)));prism(t,u,-half*.8,half*.8,arch(t),arch(u),b.deck-.5,b.deck-.5,stone)}}
@@ -96,7 +96,7 @@ export function terrainChunk(cx,cz,step=4){
  if(s>4&&bridges.some(b=>x<=Math.max(b.a[0],b.b[0])+12&&x+s>=Math.min(b.a[0],b.b[0])-12&&z<=Math.max(b.a[1],b.b[1])+12&&z+s>=Math.min(b.a[1],b.b[1])-12)){for(let a=x;a<x+s;a+=4)for(let b=z;b<z+s;b+=4)cell(a,b,4);return}
  if(s>4){const kinds=[k,terrainKind(x+2,z+2),terrainKind(x+s-2,z+2),terrainKind(x+2,z+s-2),terrainKind(x+s-2,z+s-2)];if(kinds.includes('water')&&kinds.some(v=>v!=='water')){for(let a=x;a<x+s;a+=4)for(let b=z;b<z+s;b+=4)cell(a,b,4);return}}
  if(k==='water'){const a=[x,WATER_LEVEL,z],b=[x+s,WATER_LEVEL,z],d=[x,WATER_LEVEL,z+s],e=[x+s,WATER_LEVEL,z+s];result.push({vertices:[a,b,d],color:c},{vertices:[b,e,d],color:c});return}
- const crossing=approachAt(X,Z);const q=crossing&&local(crossing,X,Z);const top=crossing&&q.t>=0&&q.t<=crossing.len?Math.min(y,deckY(crossing,q.t)-.1):y;const base=-8;result.push({x:X,z:Z,y:(top+base)/2,w:s,d:s,h:top-base,color:c});
+ const crossing=approachAt(X,Z);const q=crossing&&local(crossing,X,Z);const top=y;const base=-8;result.push({x:X,z:Z,y:(top+base)/2,w:s,d:s,h:top-base,color:c});
  if(!crossing&&k==='wood'&&s===4&&((x*17+z*31)&31)===0){result.push({x:X,z:Z,y:y+2,w:.8,d:.8,h:4,color:[.28,.21,.13]},{x:X,z:Z,y:y+4,w:3.4,d:3.4,h:3,color:[.18,.32,.17]})}
  }
  for(let x=cx*128;x<(cx+1)*128;x+=step)for(let z=cz*128;z<(cz+1)*128;z+=step)if(x>=-4096&&x<4096&&z>=-4096&&z<4096)cell(x,z,step);
