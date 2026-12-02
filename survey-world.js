@@ -26,10 +26,10 @@ export const campus={x:706,z:1044,w:48,d:40,label:'North Devon College'};
 export const busStation={x:794,z:918,y:1.5,label:'Barnstaple Bus Station'};
 export const busBoard={x:busStation.x,z:busStation.z-6,label:'Bus departures'};
 function stationAt(x,z){return Math.abs(x-busStation.x)<=12&&Math.abs(z-busStation.z)<=12}
-export const spawn={x:campus.x,z:campus.z-16};
+export const spawn={x:campus.x,z:campus.z-17};
 export const sites=[{id:'forest',label:'Croyde',x:-730,z:119,color:[.35,1,.65]},{id:'cave',label:'Combe Martin',x:1084,z:-969,color:[.55,.65,1]},{id:'mountain',label:'Exmoor',x:2500,z:-500,color:[.8,.95,1]},{id:'ruins',label:'Bideford',x:-637,z:1826,color:[1,.65,.25]}];
 export const interactions=sites.map(s=>({...s,x:s.x+2,z:s.z+2}));
-export const campusPoints=[{id:'mission',label:'Mission terminal',x:campus.x-8,z:campus.z-2},{id:'studio',label:'Recording studio',x:campus.x-8,z:campus.z+5},{id:'exhibition',label:'Creative Industries exhibition',x:campus.x+8,z:campus.z+5}];
+export const campusPoints=[{id:'mission',label:'Reports terminal',x:campus.x-8,z:campus.z-2},{id:'studio',label:'Recording studio',x:campus.x-8,z:campus.z+5},{id:'exhibition',label:'Creative Industries exhibition',x:campus.x+8,z:campus.z+5}];
 const raster=new Uint8Array(1200*1200);for(let r=0;r<1200;r++)for(const [c,n,k] of data.landuse[r]||[])raster.fill(k,r*1200+c,r*1200+c+n);
 const index=(x,z)=>[Math.floor((x+4096)/8192*1200),Math.floor((z+4096)/8192*1200)];
 function cls(x,z){let [c,r]=index(x,z);return c<0||r<0||c>=1200||r>=1200?0:raster[r*1200+c]}
@@ -126,12 +126,34 @@ function block(x,y,z,w,h,d,color,solid=false){blocks.push({x,y,z,w,h,d,color});i
 // Fine proportional sans-serif lettering, baked into thin surface strips.
 function signText(text,x,y,z,width,height,face,color){const c=document.createElement('canvas'),ctx=c.getContext('2d');c.width=2048;c.height=128;ctx.font='600 92px Arial, sans-serif';ctx.textBaseline='middle';const measured=ctx.measureText(text).width;ctx.fillStyle='white';ctx.fillText(text,0,64);const W=Math.min(2048,Math.ceil(measured)+2),H=128,d=ctx.getImageData(0,0,W,H).data;const scale=Math.min(width/W,height/92);for(let j=0;j<H;j++){let i=0;while(i<W){if(d[(j*W+i)*4+3]<128){i++;continue}let k=i+1;while(k<W&&d[(j*W+k)*4+3]>=128)k++;block(x+face*((i+k)/2-W/2)*scale,y+(64-j-.5)*scale,z,(k-i)*scale,scale,.008,color);i=k}}}
 const {x:cx,z:cz}=campus,y=campusHeight;
-block(cx,y-.2,cz,48,.4,40,[.48,.49,.47]);
-block(cx,y+2.5,cz+10,28,5,.5,[.68,.65,.58],true);
-for(const s of [-1,1]){block(cx+s*14,y+2.5,cz,.5,5,20,[.68,.65,.58],true);block(cx+s*9,y+2.5,cz-10,10,5,.5,[.68,.65,.58],true);block(cx+s*9,y+3,cz-10.3,6,2,.15,[.35,.62,.72])}
-block(cx,y+5.1,cz,29,.5,21,[.20,.31,.36]);
-block(cx,y+4.55,cz-10.3,25,1.1,.2,[.18,.30,.34]);signText('NORTH DEVON COLLEGE',cx+1,y+4.55,cz-10.44,17,.72,-1,[.95,.96,.91]);for(let i=0;i<5;i++){block(cx+10.8-i*.13,y+4.25+i*.15,cz-10.46,.25,.23,.06,[.47,.78,.34]);block(cx+10.8+i*.13,y+4.25+i*.15,cz-10.46,.25,.23,.06,[.28,.65,.43])}
-for(const p of campusPoints){block(p.x,y+.45,p.z,1.4,.9,1.4,p.id==='exhibition'?[.36,.76,.92]:[.85,.65,.26]);block(p.x,y+1.1,p.z,.6,.4,.6,[.95,.93,.76])}
+// NDC headquarters: an accessible central reception, two wings and landscaped forecourt.
+const stone=[.72,.70,.63],trim=[.28,.36,.38],glass=[.26,.48,.57],frame=[.12,.23,.27],paving=[.48,.50,.48];
+const B=(dx,dy,dz,W,H,D,c,solid=false)=>block(cx+dx,y+dy,cz+dz,W,H,D,c,solid);
+B(0,-.15,0,48,.3,40,paving);B(0,.025,-15,7,.05,10,[.65,.64,.57]);
+B(0,2.6,10,28,5.2,.5,stone,true);
+for(const s of [-1,1]){
+ B(s*14,2.6,0,.5,5.2,20,stone,true);
+ B(s*8.5,2.6,-10,11,5.2,.5,stone,true);
+ for(const dx of [5,8.5,12]){B(s*dx,2.8,-10.29,2.6,2.1,.12,frame);B(s*dx,2.8,-10.37,2.35,1.85,.06,glass);B(s*dx,2.8,-10.42,.09,1.85,.05,frame)}
+ for(const dz of [-6,-1,4,8]){B(s*14.29,2.8,dz,.12,2.1,3.4,frame);B(s*14.37,2.8,dz,.06,1.85,3.15,glass)}
+ B(s*10,5.65,1,9.5,.55,18,trim);B(s*10,5.35,1,9,.5,17,stone);
+ B(s*7,.48,-15,4,.22,.85,[.38,.30,.22],true);for(const q of [-1,1])B(s*7+q*1.4,.20,-15,.25,.4,.65,trim);
+ B(s*10,.32,-18,5,.64,2,[.50,.51,.47],true);B(s*10,.80,-18,4.6,.48,1.6,[.29,.45,.23]);
+ B(s*4,1.7,-14,.16,3.4,.16,trim,true);B(s*4,3.45,-14,.75,.25,.55,[.96,.87,.59]);
+}
+B(0,5.15,0,29,.4,21,trim);B(0,5.7,-2,10,.55,12,stone);B(0,6.05,-2,10.6,.2,12.6,trim);
+B(0,3.45,-12,8,.35,4.5,trim);
+for(const s of [-1,1]){B(s*3.5,1.65,-13.8,.35,3.3,.35,trim,true);B(s*2.65,1.65,-10,.22,3.3,.45,frame,true)}
+B(0,3.25,-10,5.5,.5,.5,frame);B(0,3.13,-12,3.6,.10,1.3,[.97,.89,.65]);
+B(0,4.55,-10.34,25,1.1,.18,[.18,.30,.34]);signText('NORTH DEVON COLLEGE',cx+1,y+4.55,cz-10.46,17,.72,-1,[.95,.96,.91]);
+for(let i=0;i<5;i++){B(10.8-i*.13,4.25+i*.15,-10.46,.25,.23,.06,[.47,.78,.34]);B(10.8+i*.13,4.25+i*.15,-10.46,.25,.23,.06,[.28,.65,.43])}
+// Interior: central aisle remains open; reception counter and reports console to the west.
+B(0,.018,0,27,.036,19,[.57,.59,.55]);B(0,.04,-4,3,.025,10,[.34,.42,.42]);
+B(-8,.6,-1,4.6,1.2,1.15,trim,true);B(-8,1.24,-1,4.9,.12,1.4,[.72,.66,.48]);B(-8,1.65,-1,.95,.65,.22,frame);B(-8,1.65,-1.13,.78,.48,.035,[.35,.76,.70]);
+B(-8,2.7,1.1,5,1.15,.18,[.20,.31,.34]);signText('REPORTS',cx-8,y+2.7,cz+.99,3.8,.48,-1,[.94,.86,.60]);
+B(8,2.5,9.66,5,1.6,.16,[.37,.31,.23]);for(const dx of [6.4,8,9.6])B(dx,2.5,9.55,1.2,1.1,.035,[.83,.80,.68]);
+B(0,4.86,0,3,.08,1.2,[.93,.91,.72]);
+for(const p of campusPoints.filter(p=>p.id!=='mission')){block(p.x,y+.45,p.z,1.4,.9,1.4,p.id==='exhibition'?[.36,.76,.92]:[.85,.65,.26]);block(p.x,y+1.1,p.z,.6,.4,.6,[.95,.93,.76])}
 // Open-front bus station with three sheltered bays, benches and departure terminal.
 {const {x,z,y}=busStation;block(x,y-.16,z,20,.3,20,[.40,.43,.42]);
 block(x,y+1.5,z-8,18,3,.5,[.62,.58,.50],true);
