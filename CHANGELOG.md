@@ -51,3 +51,7 @@
 ## Stage 2.5
 - College start, hall, mission terminal and exhibition portal.
 - Surveyed terrain preview link; preserve uploaded binary.
+
+## Stage 2.5.1
+- Separate surveyed geography world with actual OSM town and college coordinates, major roads, coastline overlay and land-use soundtrack classification.
+- JSON file picker supports local testing without another upload. Original world preserved.

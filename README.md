@@ -36,3 +36,6 @@ British National Grid EPSG:27700, E 220000–280000, N 110000–170000 (60 km sq
 
 ## Stage 2.5 — College hub
 Representative campus with accessible hall, mission terminal, studio marker and external exhibition portal. Surveyed elevation remains in independent terrain preview until the representative map can be aligned; no direct elevation substitution. Four existing crystals act as first expedition objectives; actual sample collection and studio editor are future features.
+
+## Stage 2.5.1 — Geographic world preview
+Open geographic.html. Load north-devon-geography.json from the local picker or place it in the repository root. Uses OS Terrain 50 and Devon OSM extract in a common British National Grid region. Elevation is vertically exaggerated 1.35×. Road/shoreline vectors and rasterized OSM land use are simplified. Water collision approximates water from DEM elevations and OSM water polygons; missing DEM cells are non-walkable. Bridge crossing geometry is preliminary, cave is not recreated, woodland is decorative. The original world remains available. © OpenStreetMap contributors, ODbL; contains OS data © Crown copyright and database right 2026. Browser testing pending.
