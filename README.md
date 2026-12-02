@@ -42,3 +42,6 @@ Open geographic.html. Load north-devon-geography.json from the local picker or p
 
 ## Stage 2.5.2 — Smooth roads
 Roads use clipped polygon ribbons with rounded joins and contrasting shoulders, following the imported OSM centerlines. The immediate verges use continuous triangular terrain and matching walking height; surrounding terrain retains voxel blocks. No changes to source geography or bridge logic. Browser visual testing pending.
+
+## Stage 2.5.3 — A-road engineering pass
+Filters the original ordered 1276-line Devon extract to 488 lines matched to A-number OSM refs (A39, A361, A377, A386, A388, A399, A3123, A3124, A3125). No new upload required. Road decks use longitudinal centreline elevation with level cross-sections; verges blend into terrain. Sharp intersections, bridge transitions and coarse terrain clipping require visual testing. Minor-road access to settlements is temporarily absent.

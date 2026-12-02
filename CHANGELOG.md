@@ -59,3 +59,6 @@
 ## Stage 2.5.2
 - Continuous vector road ribbons and rounded joins; smooth local terrain gradients and matching walking surface.
 - Preserve voxel terrain away from roads and the existing geographic data.
+
+## Stage 2.5.3
+- A-number roads only; longitudinal grade, flat cross-section, terrain blending.

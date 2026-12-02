@@ -2,7 +2,11 @@
 import {loadTerrain,worldToGrid} from './geography.js';
 const data=globalThis.voxelGeography??await fetch('./north-devon-geography.json').then(r=>{if(!r.ok)throw Error('Geography JSON not installed');return r.json()});
 const dem=await loadTerrain();
-export const bounds=4096,chunkSize=128,blocks=[],solids=[],houses=[],bridges=[],towns=data.towns,roads=data.roads,coast=data.coast;
+// Indices matched against the original ordered Devon 2026-12-01 extract by OSM ref=A-number.
+const aRoadIndices=new Set([1,3,4,5,7,8,13,18,19,33,34,35,47,49,51,58,70,71,72,73,78,81,82,83,84,86,87,91,92,93,95,96,97,99,100,101,102,118,120,129,132,133,140,141,142,147,148,149,150,151,156,160,164,165,166,167,173,175,176,181,182,183,184,185,186,191,192,193,194,195,196,197,198,199,200,206,207,208,209,222,223,224,225,226,227,231,232,233,234,236,237,239,242,244,249,257,258,259,261,262,263,264,265,266,267,268,269,270,271,284,294,296,297,298,299,301,304,305,306,307,308,309,310,318,320,332,335,339,340,341,346,347,348,349,351,352,353,355,360,361,362,363,368,370,371,372,375,388,389,390,391,400,401,403,404,405,409,412,413,415,417,422,423,424,425,426,429,431,432,436,437,447,448,449,452,453,454,455,456,457,458,459,460,461,462,466,467,468,476,479,481,482,483,484,485,486,487,491,494,496,497,498,528,547,557,559,560,562,563,564,565,566,567,570,571,572,576,577,578,579,580,582,583,584,603,604,605,609,612,617,618,627,628,640,642,643,644,645,646,647,650,651,656,657,659,660,661,662,663,664,665,666,667,668,669,670,671,673,677,678,679,692,694,707,717,722,726,731,732,733,734,735,736,738,739,740,745,746,747,753,754,756,757,758,759,760,761,762,763,764,778,781,784,785,787,795,801,807,809,813,816,821,823,825,826,827,828,829,835,836,852,863,864,867,872,873,874,875,877,878,881,882,883,884,887,888,894,895,896,897,898,899,900,901,902,915,916,917,925,926,930,931,932,933,938,939,943,944,946,954,956,957,958,959,960,961,964,965,969,972,974,975,976,977,978,979,980,981,994,995,996,997,1008,1009,1016,1017,1018,1019,1020,1021,1028,1029,1030,1035,1036,1046,1047,1049,1050,1051,1052,1053,1054,1055,1056,1057,1058,1059,1060,1061,1062,1070,1071,1073,1074,1075,1076,1082,1083,1084,1085,1086,1087,1089,1097,1098,1104,1105,1106,1107,1108,1109,1113,1121,1122,1126,1127,1128,1130,1131,1132,1133,1134,1135,1140,1142,1143,1144,1145,1146,1148,1149,1151,1154,1155,1156,1157,1158,1166,1167,1177,1180,1181,1182,1183,1184,1185,1186,1187,1188,1189,1190,1191,1192,1194,1195,1196,1197,1198,1199,1206,1207,1208,1209,1210,1234,1235,1236,1237,1238,1239,1250,1251,1253,1254,1255,1261,1265]);
+function selectARoads(lines){if(lines.length!==1276)throw Error('Expected original Devon road extract (1276 lines)');return lines.filter((_,i)=>aRoadIndices.has(i))}
+
+export const bounds=4096,chunkSize=128,blocks=[],solids=[],houses=[],bridges=[],towns=data.towns,roads=selectARoads(data.roads),coast=data.coast;
 export const campus={x:706,z:1044,w:48,d:40,label:'North Devon College'};
 export const spawn={x:campus.x,z:campus.z+16};
 export const sites=[{id:'forest',label:'Croyde',x:-730,z:119,color:[.35,1,.65]},{id:'cave',label:'Combe Martin',x:1084,z:-969,color:[.55,.65,1]},{id:'mountain',label:'Exmoor',x:2500,z:-500,color:[.8,.95,1]},{id:'ruins',label:'Bideford',x:-637,z:1826,color:[1,.65,.25]}];
@@ -24,10 +28,14 @@ export function ground(x,z){return Math.round(elevation(x,z)*2)/2}
 // Continuous road verges use the same triangular interpolation for physics and geometry.
 const ROAD_HALF=4.2,VERGE=12;
 function roadCell(x,z,step){return pathDistance(x+step/2,z+step/2)<VERGE+step*.72&&!campusAt(x+step/2,z+step/2)}
-function cornerHeight(x,z){return elevation(x,z)}
+// Engineering profile: road elevation comes from the nearest centreline point,
+// not from the natural terrain under the left/right edge.
+function roadProfile(x,z){let best=null;for(const [a,b] of buckets.get(Math.floor(x/128)+','+Math.floor(z/128))||[]){const dx=b[0]-a[0],dz=b[1]-a[1],l2=dx*dx+dz*dz;if(l2<1e-8)continue;const t=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[1])*dz)/l2)),px=a[0]+t*dx,pz=a[1]+t*dz,d=Math.hypot(x-px,z-pz);if(!best||d<best.d){const ya=Math.max(.6,(height(a[0],a[1])??0)/7.324*1.35),yb=Math.max(.6,(height(b[0],b[1])??0)/7.324*1.35);best={d,y:ya+(yb-ya)*t}}}return best}
+function cornerHeight(x,z){const p=roadProfile(x,z),h=elevation(x,z);if(!p||p.d>=VERGE)return h;const t=Math.max(0,(p.d-ROAD_HALF)/(VERGE-ROAD_HALF));return p.y*(1-t)+h*t-.18*(1-t)}
+
 function triangleHeight(x,z,x0,z0,step,heights){const u=(x-x0)/step,v=(z-z0)/step,[a,b,c,d]=heights;return u+v<=1?a+(b-a)*u+(c-a)*v:d+(c-d)*(1-u)+(b-d)*(1-v)}
 function corners(x,z,step){return [cornerHeight(x,z),cornerHeight(x+step,z),cornerHeight(x,z+step),cornerHeight(x+step,z+step)]}
-export function surface(x,z){const x0=Math.floor(x/4)*4,z0=Math.floor(z/4)*4;return roadCell(x0,z0,4)?triangleHeight(x,z,x0,z0,4,corners(x0,z0,4))+(pathDistance(x,z)<=ROAD_HALF?.10:0):ground(x0+2,z0+2)}
+export function surface(x,z){const x0=Math.floor(x/4)*4,z0=Math.floor(z/4)*4;const p=roadProfile(x,z);if(p&&p.d<=ROAD_HALF&&!campusAt(x,z))return p.y+.13;return roadCell(x0,z0,4)?triangleHeight(x,z,x0,z0,4,corners(x0,z0,4))+(pathDistance(x,z)<=ROAD_HALF?.10:0):ground(x0+2,z0+2)}
 // Clip a road polygon to the two ground triangles, so every road vertex rests on the rendered surface.
 function clip(poly,inside,intersection){const result=[];for(let i=0;i<poly.length;i++){const a=poly[i],b=poly[(i+1)%poly.length],ia=inside(a),ib=inside(b);if(ia)result.push(a);if(ia!==ib)result.push(intersection(a,b))}return result}
 function halfplane(poly,A,B,C){return clip(poly,p=>A*p[0]+B*p[1]<=C+1e-7,(a,b)=>{const t=(C-A*a[0]-B*a[1])/(A*(b[0]-a[0])+B*(b[1]-a[1]));return [a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t]})}
@@ -35,8 +43,15 @@ function roadPolygon(a,b,half){const dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx
 function disc(p,r){return Array.from({length:10},(_,i)=>[p[0]+Math.cos(i*Math.PI/5)*r,p[1]+Math.sin(i*Math.PI/5)*r])}
 function roadMesh(cx,cz,step){
  const tris=[],xMin=cx*128,zMin=cz*128,xMax=xMin+128,zMax=zMin+128,segments=buckets.get(cx+','+cz)||[],seen=new Set();
- function polygon(poly,color,lift){if(poly.length<3)return;const xs=poly.map(p=>p[0]),zs=poly.map(p=>p[1]);for(let x=Math.max(xMin,Math.floor(Math.min(...xs)/step)*step);x<Math.min(xMax,Math.max(...xs));x+=step)for(let z=Math.max(zMin,Math.floor(Math.min(...zs)/step)*step);z<Math.min(zMax,Math.max(...zs));z+=step){if(!roadCell(x,z,step))continue;let p=halfplane(halfplane(halfplane(halfplane(poly,-1,0,-x),1,0,x+step),0,-1,-z),0,1,z+step);if(p.length<3)continue;const h=corners(x,z,step);for(const q of [halfplane(p,1,1,x+z+step),halfplane(p,-1,-1,-x-z-step)]){if(q.length<3)continue;const vertex=v=>[v[0],triangleHeight(v[0],v[1],x,z,step,h)+lift,v[1]];for(let j=1;j<q.length-1;j++)tris.push({vertices:[vertex(q[0]),vertex(q[j]),vertex(q[j+1])],color})}}}
- for(const [a,b] of segments){polygon(roadPolygon(a,b,ROAD_HALF),[.61,.59,.53],.10);polygon(roadPolygon(a,b,3.5),[.36,.37,.36],.13);for(const p of [a,b]){const k=p.join(',');if(seen.has(k))continue;seen.add(k);polygon(disc(p,ROAD_HALF),[.61,.59,.53],.10);polygon(disc(p,3.5),[.36,.37,.36],.13)}}
+ function polygon(poly,color,lift,profile){if(poly.length<3)return;const xs=poly.map(p=>p[0]),zs=poly.map(p=>p[1]);for(let x=Math.max(xMin,Math.floor(Math.min(...xs)/step)*step);x<Math.min(xMax,Math.max(...xs));x+=step)for(let z=Math.max(zMin,Math.floor(Math.min(...zs)/step)*step);z<Math.min(zMax,Math.max(...zs));z+=step){if(!roadCell(x,z,step))continue;let p=halfplane(halfplane(halfplane(halfplane(poly,-1,0,-x),1,0,x+step),0,-1,-z),0,1,z+step);if(p.length<3)continue;const h=corners(x,z,step);for(const q of [halfplane(p,1,1,x+z+step),halfplane(p,-1,-1,-x-z-step)]){if(q.length<3)continue;const vertex=v=>[v[0],profile(v)+lift,v[1]];for(let j=1;j<q.length-1;j++)tris.push({vertices:[vertex(q[0]),vertex(q[j]),vertex(q[j+1])],color})}}}
+ for(const [a,b] of segments){
+ const dx=b[0]-a[0],dz=b[1]-a[1],l2=dx*dx+dz*dz;if(l2<1e-8)continue;
+ const ya=Math.max(.6,(height(a[0],a[1])??0)/7.324*1.35),yb=Math.max(.6,(height(b[0],b[1])??0)/7.324*1.35);
+ const profile=v=>ya+(yb-ya)*Math.max(0,Math.min(1,((v[0]-a[0])*dx+(v[1]-a[1])*dz)/l2));
+ polygon(roadPolygon(a,b,ROAD_HALF),[.61,.59,.53],.10,profile);
+ polygon(roadPolygon(a,b,3.5),[.36,.37,.36],.13,profile);
+ for(const p of [a,b]){const k=p.join(',');if(seen.has(k))continue;seen.add(k);polygon(disc(p,ROAD_HALF),[.61,.59,.53],.10,profile);polygon(disc(p,3.5),[.36,.37,.36],.13,profile)}
+ }
  return tris;
 }
 
