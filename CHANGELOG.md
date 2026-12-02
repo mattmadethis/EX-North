@@ -62,3 +62,6 @@
 
 ## Stage 2.5.3
 - A-number roads only; longitudinal grade, flat cross-section, terrain blending.
+
+## Stage 2.5.4
+- Narrower A-roads and rounded centreline curves across connected road segments.

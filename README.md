@@ -45,3 +45,6 @@ Roads use clipped polygon ribbons with rounded joins and contrasting shoulders, 
 
 ## Stage 2.5.3 — A-road engineering pass
 Filters the original ordered 1276-line Devon extract to 488 lines matched to A-number OSM refs (A39, A361, A377, A386, A388, A399, A3123, A3124, A3125). No new upload required. Road decks use longitudinal centreline elevation with level cross-sections; verges blend into terrain. Sharp intersections, bridge transitions and coarse terrain clipping require visual testing. Minor-road access to settlements is temporarily absent.
+
+## Stage 2.5.4
+Join connected A-road segments where there is no junction; round bends using bounded quadratic curves; preserve junction endpoints. Road width reduced from 8.4 to 5.6 world units including shoulders. Same source JSON and flat cross-section profile retained.
