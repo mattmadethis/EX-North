@@ -129,7 +129,7 @@ block(cx,y-.2,cz,48,.4,40,[.48,.49,.47]);
 block(cx,y+2.5,cz+10,28,5,.5,[.68,.65,.58],true);
 for(const s of [-1,1]){block(cx+s*14,y+2.5,cz,.5,5,20,[.68,.65,.58],true);block(cx+s*9,y+2.5,cz-10,10,5,.5,[.68,.65,.58],true);block(cx+s*9,y+3,cz-10.3,6,2,.15,[.35,.62,.72])}
 block(cx,y+5.1,cz,29,.5,21,[.20,.31,.36]);
-block(cx,y+4.55,cz-10.3,25,1.1,.2,[.18,.30,.34]);signText('NORTH DEVON COLLEGE',cx+1,y+4.55,cz-10.44,.052,1,[.95,.96,.91]);for(let i=0;i<5;i++){block(cx+10.8-i*.13,y+4.25+i*.15,cz-10.46,.25,.23,.06,[.47,.78,.34]);block(cx+10.8+i*.13,y+4.25+i*.15,cz-10.46,.25,.23,.06,[.28,.65,.43])}
+block(cx,y+4.55,cz-10.3,25,1.1,.2,[.18,.30,.34]);signText('NORTH DEVON COLLEGE',cx+1,y+4.55,cz-10.44,.052,-1,[.95,.96,.91]);for(let i=0;i<5;i++){block(cx+10.8-i*.13,y+4.25+i*.15,cz-10.46,.25,.23,.06,[.47,.78,.34]);block(cx+10.8+i*.13,y+4.25+i*.15,cz-10.46,.25,.23,.06,[.28,.65,.43])}
 for(const p of campusPoints){block(p.x,y+.45,p.z,1.4,.9,1.4,p.id==='exhibition'?[.36,.76,.92]:[.85,.65,.26]);block(p.x,y+1.1,p.z,.6,.4,.6,[.95,.93,.76])}
 // Open-front bus station with three sheltered bays, benches and departure terminal.
 {const {x,z,y}=busStation;block(x,y-.16,z,20,.3,20,[.40,.43,.42]);
