@@ -1,4 +1,4 @@
-import {bounds,towns,sites,roads,coast,terrainKind,ground,campus} from './survey-world.js?v=2556';
+import {bounds,towns,sites,roads,coast,terrainKind,ground,campus} from './survey-world.js?v=258';
 export function makeMap(canvas){const ctx=canvas.getContext('2d'),w=canvas.width,h=canvas.height,px=x=>w/2+x*(w-12)/(bounds*2),pz=z=>h/2+z*(h-12)/(bounds*2),base=document.createElement('canvas');base.width=w;base.height=h;const b=base.getContext('2d'),palette={water:'#365b72',sand:'#dcc58e',wood:'#365b36',moor:'#807a55',town:'#a29c8a',field:'#759654',wetland:'#637d6c',road:'#8a887a',bridge:'#d2c9ad'};
 b.fillStyle='#365b72';b.fillRect(0,0,w,h);
 for(let x=-bounds;x<bounds;x+=64)for(let z=-bounds;z<bounds;z+=64){let k=terrainKind(x+32,z+32),y=ground(x+32,z+32);b.fillStyle=palette[k]||'rgb('+Math.round(85+y*.6)+','+Math.round(112+y*.5)+','+Math.round(72+y*.6)+')';b.fillRect(px(x),pz(z),Math.ceil(w*64/(bounds*2)),Math.ceil(h*64/(bounds*2)))}

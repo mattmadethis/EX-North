@@ -51,3 +51,6 @@ Join connected A-road segments where there is no junction; round bends using bou
 
 ## Stage 2.5.5
 Revert centreline rounding to preserve original OSM vertices. Replace overlapping discs and shoulder polygons with single mitered strips and shared cross-sections; clip triangles at chunk edges. Narrow width retained. Junctions between separate OSM ways and missing non-A-road connectors still require real-world visual inspection.
+
+## Stage 2.5.8 — Vector road union
+Original geography JSON is hosted at repository root and loaded automatically. A-road centerlines retain shared junction vertices, round unshared corners conservatively, and add short directional gap connectors (up to 8 world units). Each chunk constructs buffered polygons, merges their coverage using a planar edge sweep, and triangulates the union into one tarmac layer. Road meshes are independent of terrain LOD; road-adjacent coarse terrain is subdivided. Elevations use the nearest centreline profile; complex intersections and bridges remain approximate. Actual source geometry and synthetic junction tests were performed; visual browser verification pending.

@@ -73,3 +73,8 @@
 ## Stage 2.5.6
 - North-facing college entrance, north-side spawn facing the doorway, mirrored interior markers.
 - Versioned geographic module URLs and visible in-game build number to prevent stale road mesh code.
+
+## Stage 2.5.8
+- Publish original geography JSON for automatic loading.
+- True unioned vector road coverage, single tarmac layer, conservative gap connectors and junction-preserving curves.
+- Finer terrain under roads at distant LOD and cached road elevation profiles.
