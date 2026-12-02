@@ -18,3 +18,6 @@ All geometry, palette and synthesized demo audio are original procedural assets;
 
 ## Village and time of day
 Enter cottages through open doors. The day/night cycle lasts six minutes of active play; pause freezes time. Choose always day/night from the pause menu. Cave darkness is triggered by actual overhead cave geometry, not the eastern biome. Existing audio zones are unchanged; village uses the hub cue. No NPCs or enemies yet.
+
+## Stage 2.4 — North Devon
+Stylised hand-authored 512 × 512 regional geography, not a surveyed map. Barnstaple spawn; simplified Taw and Torridge, coast, road network, beaches and Exmoor. Bridge crossings are procedural road-over-water surfaces. Existing four audio slots and day/night retained; detailed landmarks and accurate town streets are future work. Water is currently impassable except crossings. Browser verification pending.

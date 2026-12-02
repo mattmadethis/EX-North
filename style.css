@@ -2,3 +2,4 @@
 #debug{position:absolute;top:65px;left:20px;background:#102420dd;padding:8px;font:12px monospace}aside{max-height:94vh;overflow:auto;padding:22px}h1{margin:12px 0;font-size:36px}
 #map-panel{position:absolute;right:18px;top:58px;padding:5px;background:#102420db;border:1px solid #82977a;border-radius:4px;pointer-events:none;text-align:center;font-size:9px;letter-spacing:2px}#minimap{width:196px;height:196px;display:block}#map-panel div{padding:4px}@media(max-width:600px){#minimap{width:130px;height:130px}#map-panel{right:8px}header{font-size:10px}}
 select{background:#233b32;color:#f4eee1;border:1px solid #82977a;padding:5px;font:inherit}#clock{font-variant-numeric:tabular-nums;color:#ffe1a2}
+#minimap{width:280px;height:280px}@media(max-width:700px){#minimap{width:175px;height:175px}}

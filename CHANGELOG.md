@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.4 — North Devon foundation
+- Compressed regional coastline, estuaries, road routes, towns, moorland and new mini-map.
+- Retained four audio zones, collectibles, day/night, desktop controls.
+- Simplified geographic interpretation; detailed buildings and landmarks deferred.
+
 ## 0.2.3 — Village and day/night
 - Walk-in furnished cottages and mini-map footprints.
 - Six-minute day/night cycle, clock and day/night overrides.
