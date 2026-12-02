@@ -133,3 +133,7 @@
 
 ## Stage 2.7.1
 - Camera-centred atmospheric sky using existing shader and vertex layout: horizon gradient, twilight warmth, gentle procedural moving clouds and sun glow. Depth writes disabled for sky only; terrain and navigation unchanged. Browser verification pending.
+
+## Stage 2.8.0
+- Barnstaple bus station landmark and interactive preview departure board, selected services based on supplied Devon bus network map. Test shortcut in pause menu. No boarding yet.
+- Slow full day/night cycle from 6 to 30 minutes of active gameplay.
