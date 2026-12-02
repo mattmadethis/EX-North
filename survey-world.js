@@ -61,7 +61,7 @@ function makeCrossing(label,c,dir,len,width,spans,stone){
  const norm=Math.hypot(...dir),ux=dir[0]/norm,uz=dir[1]/norm,a=[c[0]-ux*len/2,c[1]-uz*len/2],b=[c[0]+ux*len/2,c[1]+uz*len/2];
  return {label,a,b,width,spans,stone,len,ux,uz,start:stone?1:1.5,end:stone?1:1.5,deck:stone?2:3,ramp:stone?4:8};
 }
-bridges.push(makeCrossing('Taw Bridge',[688,930],[-29,-52],56,4.5,5,false),makeCrossing('Long Bridge',[788,965],[.72,-.69],22,3.6,4,true));
+bridges.push(makeCrossing('Taw Bridge',[688,930],[-29,-52],56,4.5,5,false),makeCrossing('Long Bridge',[788,965],[.72,-.69],22,3.6,4,true),Object.assign(makeCrossing('Torridge Bridge',[-575,1654],[90,-10],Math.hypot(90,10),5.2,7,false),{start:4,end:4,deck:8,ramp:14}),Object.assign(makeCrossing('Bideford Long Bridge',[-607,1852.5],[28,9],Math.hypot(28,9),3.6,24,true),{ramp:1.5,deck:2.2}));
 function local(b,x,z){const dx=x-b.a[0],dz=z-b.a[1];return {t:dx*b.ux+dz*b.uz,s:-dx*b.uz+dz*b.ux}}
 function deckY(b,t){if(t<b.ramp)return .035+b.start+(b.deck-b.start)*Math.max(0,t/b.ramp);if(t>b.len-b.ramp)return .035+b.end+(b.deck-b.end)*Math.max(0,(b.len-t)/b.ramp);return b.deck+.035}
 function crossingAt(x,z){return bridges.find(b=>{const {t,s}=local(b,x,z);return t>=-1e-6&&t<=b.len+1e-6&&Math.abs(s)<=b.width/2})}
