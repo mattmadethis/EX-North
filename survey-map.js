@@ -1,4 +1,4 @@
-import {bounds,towns,sites,roads,coast,terrainKind,ground,campus,roundabout,bridges} from './survey-world.js?v=265';
+import {bounds,towns,sites,roads,coast,terrainKind,ground,campus,roundabout,bridges} from './survey-world.js?v=266';
 const explored=new Set(),CELL=64,RADIUS=320;let revision=0;
 export function revealMap(x,z){const a=Math.floor((x+bounds)/CELL),b=Math.floor((z+bounds)/CELL);for(let i=-5;i<=5;i++)for(let j=-5;j<=5;j++){const c=a+i,d=b+j;if(c<0||d<0||c>=128||d>=128||Math.hypot((c+.5)*CELL-bounds-x,(d+.5)*CELL-bounds-z)>RADIUS)continue;const k=d*128+c;if(!explored.has(k)){explored.add(k);revision++}}}
 export function resetExploration(){explored.clear();revision++}

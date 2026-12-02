@@ -114,3 +114,7 @@
 ## Stage 2.6.5
 - Remove bridge-adjacent terrain cuts and redundant internal deck/rail caps; offset deck slightly above landing.
 - Procedural masonry mortar, concrete and walkway variation; per-face normals and time-dependent directional sunlight. No cast shadows yet.
+
+## Stage 2.6.6
+- Visible sun, time-dependent local directional shadow map with filtered edges, animated water highlights and approximate sky reflection.
+- Optional shadow framebuffer fallback. Browser GPU/shader validation pending.
