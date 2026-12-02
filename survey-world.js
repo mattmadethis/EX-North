@@ -92,6 +92,10 @@ export function zone(x,z){let k=environment(x,z);return k==='woodland'?'forest':
 export function locationName(x,z){if(stationAt(x,z))return 'BARNSTAPLE BUS STATION';const b=crossingAt(x,z);if(b)return b.label;if(campusAt(x,z))return 'NORTH DEVON COLLEGE';let t=towns.reduce((a,b)=>Math.hypot(x-a.x,z-a.z)<Math.hypot(x-b.x,z-b.z)?a:b);return (Math.hypot(x-t.x,z-t.z)<100?t.label+' · ':'')+environment(x,z).toUpperCase()}
 export function sector(x,z){return String.fromCharCode(65+Math.max(0,Math.min(15,Math.floor((x+4096)/512))))+(1+Math.max(0,Math.min(15,Math.floor((z+4096)/512))))}
 const colors={water:[.15,.41,.56],bridge:[.62,.60,.52],road:[.48,.47,.43],town:[.57,.56,.51],sand:[.86,.76,.52],wood:[.25,.40,.20],moor:[.48,.43,.31],field:[.48,.58,.29],wetland:[.37,.48,.37],land:[.39,.52,.29]};
+// Deterministic countryside detail, independent of chunk order and level of detail.
+function landscapeHash(x,z){let h=Math.imul(x,374761393)^Math.imul(z,668265263);h=Math.imul(h^(h>>>13),1274126177);return ((h^(h>>>16))>>>0)/4294967295}
+function landscapeNoise(x,z,scale){const a=Math.floor(x/scale),b=Math.floor(z/scale);let u=x/scale-a,v=z/scale-b;u=u*u*(3-2*u);v=v*v*(3-2*v);const p=landscapeHash(a,b)*(1-u)+landscapeHash(a+1,b)*u,q=landscapeHash(a,b+1)*(1-u)+landscapeHash(a+1,b+1)*u;return p*(1-v)+q*v}
+function landscapeColor(k,x,z,c){if(!['field','land','moor','wood','wetland','sand'].includes(k))return c;const broad=landscapeNoise(x,z,72),patch=landscapeNoise(x+120,z-80,19),grain=landscapeNoise(x,z,5);const strength=(broad-.5)*.24+(patch-.5)*.15+(grain-.5)*.055;const dry=Math.max(0,broad-.48)*.14;return c.map((v,i)=>Math.max(0,Math.min(1,v*(1+strength)+(i===0?dry:i===1?-dry*.22:-dry*.15))))}
 // Ambient contact occlusion: world-space, stable across chunk boundaries.
 export function contactShade(x,z){
  let shade=1;
@@ -110,14 +114,19 @@ export function contactShade(x,z){
 export function terrainChunk(cx,cz,step=4){
  const result=[];
  function cell(x,z,s){
- const X=x+s/2,Z=z+s/2,k=terrainKind(X,Z),y=ground(X,Z),c=colors[k];
+ const X=x+s/2,Z=z+s/2,k=terrainKind(X,Z),y=ground(X,Z),c=landscapeColor(k,X,Z,colors[k]);
  // Water is horizontal at a shared datum. Keep finer shoreline cells even at far LOD.
  if(s>4&&Math.abs(X-busStation.x)<24&&Math.abs(Z-busStation.z)<24){for(let a=x;a<x+s;a+=4)for(let b=z;b<z+s;b+=4)cell(a,b,4);return}
  if(s>4&&bridges.some(b=>x<=Math.max(b.a[0],b.b[0])+12&&x+s>=Math.min(b.a[0],b.b[0])-12&&z<=Math.max(b.a[1],b.b[1])+12&&z+s>=Math.min(b.a[1],b.b[1])-12)){for(let a=x;a<x+s;a+=4)for(let b=z;b<z+s;b+=4)cell(a,b,4);return}
  if(s>4){const kinds=[k,terrainKind(x+2,z+2),terrainKind(x+s-2,z+2),terrainKind(x+2,z+s-2),terrainKind(x+s-2,z+s-2)];if(kinds.includes('water')&&kinds.some(v=>v!=='water')){for(let a=x;a<x+s;a+=4)for(let b=z;b<z+s;b+=4)cell(a,b,4);return}}
  if(k==='water'){const a=[x,WATER_LEVEL,z],b=[x+s,WATER_LEVEL,z],d=[x,WATER_LEVEL,z+s],e=[x+s,WATER_LEVEL,z+s];result.push({vertices:[a,b,d],color:c,material:4,contact:true},{vertices:[b,e,d],color:c,material:4,contact:true});return}
- const crossing=approachAt(X,Z);const q=crossing&&local(crossing,X,Z);const top=y;const base=-8;result.push({x:X,z:Z,y:(top+base)/2,w:s,d:s,h:top-base,color:c,contact:true});
+ const crossing=approachAt(X,Z);const q=crossing&&local(crossing,X,Z);const top=y;const base=-8;result.push({x:X,z:Z,y:(top+base)/2,w:s,d:s,h:top-base,color:c,material:['field','land','moor','wood','wetland','sand'].includes(k)?7:0,contact:true});
  if(!stationAt(X,Z)&&!crossing&&k==='wood'&&s===4&&((x*17+z*31)&31)===0){result.push({x:X,z:Z,y:y+2,w:.8,d:.8,h:4,color:[.28,.21,.13]},{x:X,z:Z,y:y+4,w:3.4,d:3.4,h:3,color:[.18,.32,.17]})}
+ // Sparse low-poly scrub and stones, only in near terrain; never on roads or crossings.
+ if(s===4&&!crossing&&!campusAt(X,Z)&&!stationAt(X,Z)&&['field','land','moor','wetland'].includes(k)&&landscapeHash(x,z)<(k==='moor'?.075:.035)&&pathDistance(X,Z)>7){
+ const a=landscapeHash(x+37,z-91),b=landscapeHash(x-17,z+43),rock=k==='moor'&&a<.38,dx=(a-.5)*2,dz=(b-.5)*2,h=rock?.20+a*.25:.24+a*.35,w=rock?.55+b*.45:.35+b*.45;
+ result.push({x:X+dx,z:Z+dz,y:y+h/2,w,h,d:w*.8,color:rock?[.46,.44,.39]:[.27+a*.12,.38+b*.13,.19],material:0});
+ }
  }
  for(let x=cx*128;x<(cx+1)*128;x+=step)for(let z=cz*128;z<(cz+1)*128;z+=step)if(x>=-4096&&x<4096&&z>=-4096&&z<4096)cell(x,z,step);
  return result;
