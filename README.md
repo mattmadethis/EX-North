@@ -54,3 +54,6 @@ Revert centreline rounding to preserve original OSM vertices. Replace overlappin
 
 ## Stage 2.5.8 — Vector road union
 Original geography JSON is hosted at repository root and loaded automatically. A-road centerlines retain shared junction vertices, round unshared corners conservatively, and add short directional gap connectors (up to 8 world units). Each chunk constructs buffered polygons, merges their coverage using a planar edge sweep, and triangulates the union into one tarmac layer. Road meshes are independent of terrain LOD; road-adjacent coarse terrain is subdivided. Elevations use the nearest centreline profile; complex intersections and bridges remain approximate. Actual source geometry and synthetic junction tests were performed; visual browser verification pending.
+
+## Stage 2.5.10
+The college-side junction is a game-scale four-arm roundabout centered at (723,995), radius 9 world units. It replaces selected local road vectors, retains outer approach anchors and is inserted after automatic gap repair. Flat junction elevation blends back to surveyed road heights. This is an interpretation of the local junction, not a surveyed roundabout. Browser inspection pending.

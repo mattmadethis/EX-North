@@ -82,3 +82,6 @@
 ## Stage 2.5.9
 - Repair verified A-road gap between Barnstaple and Chivenor at (364,704) to (373,707).
 - Restore three local junction links; increase directional gap tolerance to 12 world units.
+
+## Stage 2.5.10
+- Handcrafted four-arm roundabout at the college-side road cluster, circular island and flattened junction grade. Existing outer road anchors retained.
