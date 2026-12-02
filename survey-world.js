@@ -1,5 +1,5 @@
 // Geographic prototype: OS Terrain 50 + OpenStreetMap Devon. No external runtime dependencies.
-import {busRoutes} from './bus-routes.js?v=281';
+import {busRoutes} from './bus-routes.js?v=283';
 import {loadTerrain,worldToGrid} from './geography.js';
 import {prepareRoads,buildRoadUnion} from './road-union.js?v=267';
 const data=globalThis.voxelGeography??await fetch('./north-devon-geography.json').then(r=>{if(!r.ok)throw Error('Geography JSON not installed');return r.json()});
@@ -24,7 +24,7 @@ function collegeRoundabout(lines){
 export const bounds=4096,chunkSize=128,blocks=[],solids=[],houses=[],bridges=[],towns=data.towns,roads=[],coast=data.coast;
 export const campus={x:706,z:1044,w:48,d:40,label:'North Devon College'};
 export const busStation={x:794,z:918,y:1.5,label:'Barnstaple Bus Station'};
-export const busBoard={x:busStation.x,z:busStation.z+5,label:'Bus departures'};
+export const busBoard={x:busStation.x,z:busStation.z-6,label:'Bus departures'};
 function stationAt(x,z){return Math.abs(x-busStation.x)<=12&&Math.abs(z-busStation.z)<=12}
 export const spawn={x:campus.x,z:campus.z-16};
 export const sites=[{id:'forest',label:'Croyde',x:-730,z:119,color:[.35,1,.65]},{id:'cave',label:'Combe Martin',x:1084,z:-969,color:[.55,.65,1]},{id:'mountain',label:'Exmoor',x:2500,z:-500,color:[.8,.95,1]},{id:'ruins',label:'Bideford',x:-637,z:1826,color:[1,.65,.25]}];
@@ -123,11 +123,13 @@ export function terrainChunk(cx,cz,step=4){
  return result;
 }
 function block(x,y,z,w,h,d,color,solid=false){blocks.push({x,y,z,w,h,d,color});if(solid)solids.push({x,z,w,d})}
+function signText(text,x,y,z,size,face,color){const c=document.createElement('canvas');c.width=240;c.height=24;const ctx=c.getContext('2d');ctx.font='bold 16px monospace';ctx.textBaseline='middle';ctx.fillStyle='white';ctx.fillText(text,0,12);const width=Math.ceil(ctx.measureText(text).width),d=ctx.getImageData(0,0,width,24).data;for(let j=0;j<24;j++){let i=0;while(i<width){if(d[(j*width+i)*4+3]<100){i++;continue}let k=i+1;while(k<width&&d[(j*width+k)*4+3]>=100)k++;block(x+face*((i+k)/2-width/2)*size,y+(12-j)*size,z,(k-i)*size,size,.04,color);i=k}}}
 const {x:cx,z:cz}=campus,y=campusHeight;
 block(cx,y-.2,cz,48,.4,40,[.48,.49,.47]);
 block(cx,y+2.5,cz+10,28,5,.5,[.68,.65,.58],true);
 for(const s of [-1,1]){block(cx+s*14,y+2.5,cz,.5,5,20,[.68,.65,.58],true);block(cx+s*9,y+2.5,cz-10,10,5,.5,[.68,.65,.58],true);block(cx+s*9,y+3,cz-10.3,6,2,.15,[.35,.62,.72])}
 block(cx,y+5.1,cz,29,.5,21,[.20,.31,.36]);
+block(cx,y+4.55,cz-10.3,25,1.1,.2,[.18,.30,.34]);signText('NORTH DEVON COLLEGE',cx+1,y+4.55,cz-10.44,.052,1,[.95,.96,.91]);for(let i=0;i<5;i++){block(cx+10.8-i*.13,y+4.25+i*.15,cz-10.46,.25,.23,.06,[.47,.78,.34]);block(cx+10.8+i*.13,y+4.25+i*.15,cz-10.46,.25,.23,.06,[.28,.65,.43])}
 for(const p of campusPoints){block(p.x,y+.45,p.z,1.4,.9,1.4,p.id==='exhibition'?[.36,.76,.92]:[.85,.65,.26]);block(p.x,y+1.1,p.z,.6,.4,.6,[.95,.93,.76])}
 // Open-front bus station with three sheltered bays, benches and departure terminal.
 {const {x,z,y}=busStation;block(x,y-.16,z,20,.3,20,[.40,.43,.42]);
@@ -135,7 +137,12 @@ block(x,y+1.5,z-8,18,3,.5,[.62,.58,.50],true);
 block(x,y+3.2,z-3,19,.45,11,[.22,.34,.38]);
 for(const dx of [-9,-3,3,9]){block(x+dx,y+1.5,z+2,.35,3,.35,[.35,.40,.40],true)}
 for(const dx of [-6,0,6]){block(x+dx,y+.45,z-6,4,.35,.8,[.37,.31,.23]);block(x+dx,y+1.9,z-7.65,2,.8,.12,[.28,.48,.55]);}
-block(busBoard.x,y+.85,busBoard.z,.45,1.7,.45,[.26,.29,.28]);block(busBoard.x,y+1.65,busBoard.z,2.4,.95,.32,[.13,.21,.23]);block(busBoard.x,y+1.65,busBoard.z+.18,2.1,.65,.05,[.88,.69,.29]);
+block(x,y+1.9,z-7.55,4,1.4,.22,[.13,.21,.23]);block(x,y+1.9,z-7.40,3.7,1.1,.05,[.88,.69,.29]);
+const bx=x+6,bz=z-2.5;block(bx,y+1.48,bz,2.6,2.45,7.6,[.91,.68,.08],true);block(bx,y+2.78,bz,2.5,.22,7.4,[.96,.78,.22]);
+for(const side of [-1,1]){for(let j=-2.6;j<=2.6;j+=1.3)block(bx+side*1.32,y+2.15,bz+j,.06,.82,1.12,[.19,.32,.39]);for(const j of [-2.45,2.45])block(bx+side*1.19,y+.46,bz+j,.48,.85,.85,[.10,.12,.13]);}
+block(bx,y+2.15,bz+3.82,2.15,.86,.06,[.19,.32,.39]);
+block(x,y+3.2,z+2.54,15,1.1,.18,[.18,.30,.34]);signText('BUS STATION',x,y+3.2,z+2.66,.14,-1,[.94,.87,.62]);
+signText('DEPARTURES',x,y+1.9,z-7.36,.10,-1,[.12,.18,.19]);
 }
 for(const s of sites)block(s.x,surface(s.x,s.z)+.2,s.z,2,.4,2,[.45,.48,.43]);
 for(const s of interactions)block(s.x,surface(s.x,s.z)+.45,s.z,.8,.9,.8,s.color);
@@ -151,6 +158,6 @@ export function travelDestination(n){const t=towns.find(t=>t.label===travelNames
 export function bridgeMove(fromX,fromZ,x,z){const b=crossingAt(fromX,fromZ);if(b&&!crossingAt(x,z)){const {t,s}=local(b,x,z);if(t>0&&t<b.len&&Math.abs(s)>b.width/2)return false}return canMove(x,z)}
 
 // Stops occupy verified dry terrain cells; missing settlement anchors remain unavailable.
-export const busStops=[{label:'Barnstaple',x:busBoard.x,z:busBoard.z,arrivalX:busStation.x,arrivalZ:busStation.z+8}];
+export const busStops=[{label:'Barnstaple',x:busBoard.x,z:busBoard.z,arrivalX:busStation.x,arrivalZ:busStation.z-3}];
 for(const label of new Set(busRoutes.flatMap(r=>r.stops))){const t=towns.find(t=>t.label===label);if(!t)continue;let best=null;for(let radius=0;radius<=100;radius+=4){for(let i=0;i<(radius?32:1);i++){const a=i*Math.PI/16,x=Math.floor((t.x+radius*Math.cos(a))/4)*4+2,z=Math.floor((t.z+radius*Math.sin(a))/4)*4+2,y=surface(x,z);if(!canMove(x,z)||water(x,z)||approachAt(x,z))continue; if(![[0,0],[4,0],[-4,0],[0,4],[0,-4],[0,2]].every(([dx,dz])=>canMove(x+dx,z+dz)&&Math.abs(surface(x+dx,z+dz)-y)<=.5))continue;best={label,x,z,arrivalX:x,arrivalZ:z+2};break}if(best)break}if(!best)continue;busStops.push(best);const {x,z}=best,y=surface(x,z);block(x,y+.95,z,.15,1.9,.15,[.24,.32,.34]);block(x,y+1.85,z,.95,.65,.18,[.12,.52,.61]);block(x,y+1.85,z+.1,.72,.38,.04,[.92,.88,.71]);}
 export function nearBusStop(x,z){return busStops.find(s=>Math.hypot(x-s.x,z-s.z)<4)}
