@@ -124,3 +124,6 @@
 
 ## Stage 2.6.8
 - Visible sun using existing shader, vertex format and depth-tested draw path; no extra shader program or shadow framebuffer. Other rendering unchanged. Live browser verification pending.
+
+## Stage 2.6.9
+- Water-only shader material with animated normal ripples, sky tint at grazing angles and sun glints. Flat geometry and collisions unchanged. Existing shader and render pass retained; no shadows added.
