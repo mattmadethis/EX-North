@@ -90,3 +90,7 @@
 - Disable geographic roads, road earthworks and roundabout map marker; retain source code/data.
 - Flat water triangles at shared level, finer mixed shoreline cells.
 - Temporary 1–5 fast travel to Ilfracombe, Bideford, Combe Martin, Lynmouth, Croyde.
+
+## Stage 2.5.12
+- Solid terrain columns down to common base eliminate floating block gaps.
+- Walking climbs 0.5-unit rises; Space jump clears 1-unit rises; larger steps require detours. Gravity and landing, no fall damage yet.
