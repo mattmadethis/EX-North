@@ -107,3 +107,6 @@
 
 ## Stage 2.6.3
 - Extend Long Bridge along its diagonal by 24 units at each end to reach beyond wet terrain cells found in the bank corridor audit.
+
+## Stage 2.6.4
+- Reduce Taw Bridge to 56 units and Long Bridge to 22 units; relocate Long Bridge to approximate heritage grid reference SS55773293. Local authored water/bank corridors fit the crossings rather than lengthening decks. Simplified waterfront, not a surveyed river model.
