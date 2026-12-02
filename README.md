@@ -1,5 +1,8 @@
-# Voxel Worlds — Stage 2.3
-An original browser-based voxel exploration prototype for music production in context. See SPEC.md for the full development plan.
+# EX34
+An independent browser-based North Devon exploration adventure with adaptive music, regional bus travel and a college hub. [Play EX34](https://mattmadethis.github.io/ex34/). Current build: 2.8.3a. See SPEC.md for the development plan.
+
+## Current game
+The geographic build uses OS Terrain 50 and OpenStreetMap data, a 30-minute day/night cycle, 24 transport points, animated bus journeys with a journey clock, and collectible discoveries. Press E at a bus stop to choose a service. Mission progression is under development. The following stage notes preserve the original prototype history.
 
 ## Run locally
 Clone the repository, then run `python3 -m http.server 8000` from its root. Open http://localhost:8000 in a desktop browser. No npm installation or build step is required: the source is the static production site. For GitHub Pages, choose Settings → Pages → Deploy from a branch → main / root.
