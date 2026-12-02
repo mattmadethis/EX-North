@@ -150,3 +150,6 @@
 
 ## EX34 identity (2.8.3a)
 - Renamed the game EX34; redesigned launch/pause interface, HUD, bus journey branding, browser title and documentation. Gameplay and version numbering unchanged.
+
+## Stage 2.8.3b — NDC headquarters
+- Expanded campus facade, windows, canopy, stepped roof, reception counter, reports terminal, noticeboard, benches, planters and lamps. Spawn/reset/return face north into the landscape. No new mission logic yet.
