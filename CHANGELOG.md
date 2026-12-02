@@ -144,3 +144,6 @@
 ## Stage 2.8.2
 - Eight-second animated bus transition, original synthesized transport music/engine ambience, departure and arrival cues, optional skip.
 - Advance cycle clock by estimated route time based on mapped stops, distance and simplified average speed; fixed day/night modes unchanged. Reveal arrival only, retain mission progress.
+
+## Stage 2.8.3a
+- Wall-mounted departures, yellow single-decker, station and college signs with stylised leaf emblem; direct arrivals into gameplay and clearer service labels.
