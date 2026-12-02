@@ -1,6 +1,6 @@
 // Geographic prototype: OS Terrain 50 + OpenStreetMap Devon. No external runtime dependencies.
 import {loadTerrain,worldToGrid} from './geography.js';
-import {prepareRoads,buildRoadUnion} from './road-union.js?v=262';
+import {prepareRoads,buildRoadUnion} from './road-union.js?v=263';
 const data=globalThis.voxelGeography??await fetch('./north-devon-geography.json').then(r=>{if(!r.ok)throw Error('Geography JSON not installed');return r.json()});
 const dem=await loadTerrain();
 // Indices matched against the original ordered Devon 2026-12-01 extract by OSM ref=A-number.
@@ -60,7 +60,7 @@ function makeCrossing(label,a,b,width,spans,stone){
  const ramp=Math.min(len*.30,Math.max(10,(deck-Math.min(start,end))*5));
  return {label,a,b,width,spans,stone,len,ux,uz,start,end,deck,ramp};
 }
-bridges.push(makeCrossing('Taw Bridge',[713,971],[660,852],6,5,false),makeCrossing('Long Bridge',[744,921],[780,880],5.5,6,true));
+bridges.push(makeCrossing('Taw Bridge',[713,971],[660,852],6,5,false),makeCrossing('Long Bridge',[728.2,939.0],[795.8,862.0],5.5,6,true));
 function local(b,x,z){const dx=x-b.a[0],dz=z-b.a[1];return {t:dx*b.ux+dz*b.uz,s:-dx*b.uz+dz*b.ux}}
 function deckY(b,t){if(t<b.ramp)return b.start+(b.deck-b.start)*Math.max(0,t/b.ramp);if(t>b.len-b.ramp)return b.end+(b.deck-b.end)*Math.max(0,(b.len-t)/b.ramp);return b.deck}
 function crossingAt(x,z){return bridges.find(b=>{const {t,s}=local(b,x,z);return t>=-1e-6&&t<=b.len+1e-6&&Math.abs(s)<=b.width/2})}

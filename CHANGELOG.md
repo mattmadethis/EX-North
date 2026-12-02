@@ -104,3 +104,6 @@
 ## Stage 2.6.2
 - Restore diagonal bridge alignments, extended to dry banks, solid rotated masonry geometry and blended approaches.
 - Shared exploration fog on both maps; 320-unit reveal radius, fast travel reveals destination only, reset clears exploration.
+
+## Stage 2.6.3
+- Extend Long Bridge along its diagonal by 24 units at each end to reach beyond wet terrain cells found in the bank corridor audit.
