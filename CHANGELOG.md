@@ -118,3 +118,6 @@
 ## Stage 2.6.6
 - Visible sun, time-dependent local directional shadow map with filtered edges, animated water highlights and approximate sky reflection.
 - Optional shadow framebuffer fallback. Browser GPU/shader validation pending.
+
+## Stage 2.6.7
+- Roll back 2.6.6 renderer changes after blank green screen report; restore 2.6.5 materials and directional lighting. Version all entry modules to bypass stale cache.
