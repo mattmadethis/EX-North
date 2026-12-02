@@ -1,4 +1,5 @@
 // Geographic prototype: OS Terrain 50 + OpenStreetMap Devon. No external runtime dependencies.
+import {busRoutes} from './bus-routes.js?v=281';
 import {loadTerrain,worldToGrid} from './geography.js';
 import {prepareRoads,buildRoadUnion} from './road-union.js?v=267';
 const data=globalThis.voxelGeography??await fetch('./north-devon-geography.json').then(r=>{if(!r.ok)throw Error('Geography JSON not installed');return r.json()});
@@ -148,3 +149,8 @@ export function travelDestination(n){const t=towns.find(t=>t.label===travelNames
  for(let r=0;r<=100;r+=4){for(let i=0;i<(r?32:1);i++){const a=i*Math.PI/16,x=Math.floor((t.x+r*Math.cos(a))/4)*4+2,z=Math.floor((t.z+r*Math.sin(a))/4)*4+2;if(!water(x,z)&&canMove(x,z)&&[[-1,0],[1,0],[0,-1],[0,1]].every(([dx,dz])=>canMove(x+dx,z+dz)))return {x,z,label:t.label}}}return null}
 
 export function bridgeMove(fromX,fromZ,x,z){const b=crossingAt(fromX,fromZ);if(b&&!crossingAt(x,z)){const {t,s}=local(b,x,z);if(t>0&&t<b.len&&Math.abs(s)>b.width/2)return false}return canMove(x,z)}
+
+// Stops occupy verified dry terrain cells; missing settlement anchors remain unavailable.
+export const busStops=[{label:'Barnstaple',x:busBoard.x,z:busBoard.z,arrivalX:busStation.x,arrivalZ:busStation.z+8}];
+for(const label of new Set(busRoutes.flatMap(r=>r.stops))){const t=towns.find(t=>t.label===label);if(!t)continue;let best=null;for(let radius=0;radius<=100;radius+=4){for(let i=0;i<(radius?32:1);i++){const a=i*Math.PI/16,x=Math.floor((t.x+radius*Math.cos(a))/4)*4+2,z=Math.floor((t.z+radius*Math.sin(a))/4)*4+2,y=surface(x,z);if(!canMove(x,z)||water(x,z)||approachAt(x,z))continue; if(![[0,0],[4,0],[-4,0],[0,4],[0,-4],[0,2]].every(([dx,dz])=>canMove(x+dx,z+dz)&&Math.abs(surface(x+dx,z+dz)-y)<=.5))continue;best={label,x,z,arrivalX:x,arrivalZ:z+2};break}if(best)break}if(!best)continue;busStops.push(best);const {x,z}=best,y=surface(x,z);block(x,y+.95,z,.15,1.9,.15,[.24,.32,.34]);block(x,y+1.85,z,.95,.65,.18,[.12,.52,.61]);block(x,y+1.85,z+.1,.72,.38,.04,[.92,.88,.71]);}
+export function nearBusStop(x,z){return busStops.find(s=>Math.hypot(x-s.x,z-s.z)<4)}

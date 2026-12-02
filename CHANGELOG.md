@@ -137,3 +137,6 @@
 ## Stage 2.8.0
 - Barnstaple bus station landmark and interactive preview departure board, selected services based on supplied Devon bus network map. Test shortcut in pause menu. No boarding yet.
 - Slow full day/night cycle from 6 to 30 minutes of active gameplay.
+
+## Stage 2.8.1
+- Functional bus boarding, arrival points and return/onward services at dry settlement stops. Mission and exploration state retained. Unmapped stops disabled; journey animation deferred.
