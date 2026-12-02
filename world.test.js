@@ -3,3 +3,6 @@ test('all winding routes open',()=>{assert.ok(canMove(spawn.x,spawn.z));for(cons
 test('collision and boundary',()=>{assert.equal(canMove(bounds,0),false);assert.equal(canMove(solids[0].x,solids[0].z),false)});
 test('collect once and reset',()=>{let s=new Set();for(const a of sites){assert.ok(collect(s,a.id));assert.equal(collect(s,a.id),false)}assert.equal(s.size,4);s.clear();assert.equal(s.size,0)});
 test('hub hysteresis and mountain grade',()=>{assert.equal(zone(0,46,'mountain'),'mountain');assert.equal(zone(0,46,'hub'),'hub');assert.ok(surface(0,100)>17)});
+import {houses,inCave,inHouse,daylight} from './world.js';
+test('village doorways accessible',()=>{for(const h of houses){assert.ok(inHouse(h.x,h.z));for(let t=0;t<=5;t+=.1)assert.ok(canMove(h.x,h.z+h.facing*t));}});
+test('cave darkness and daylight',()=>{assert.equal(inCave(55,17),false);assert.equal(inCave(100,0),true);assert.equal(daylight(12),1);assert.equal(daylight(0),0)});

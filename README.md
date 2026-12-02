@@ -1,4 +1,4 @@
-# Voxel Worlds — Stage 2.2
+# Voxel Worlds — Stage 2.3
 An original browser-based voxel exploration prototype for music production in context. See SPEC.md for the full development plan.
 
 ## Run locally
@@ -11,7 +11,10 @@ Start to unlock audio. WASD moves, mouse looks (pointer lock), arrow keys provid
 world.js holds deterministic geometry, collision and zone state; renderer.js batches original block meshes into WebGL buffers; audio.js creates five original looping synthesized cues, ambient beds, three-second zone transitions and event sounds; main.js handles input, UI and semantic events. No external dependencies or network runtime assets. This is a deliberate dependency-free vertical slice instead of the preferred Three.js/Vite stack; revisit renderer choice before WebXR.
 
 ## Acceptance checks (manual, pending)
-Run npm test for world logic. Open via local server; visit all four zones, confirm music changes and rapid re-entry is smooth; collect four crystals (each only once), verify completion cue, pause/resume, return to hub and reset. Test separate audio bus controls. Browser and audible tests pending. Stage 3–6 not implemented. Stage 2.2 expands the world to 240 × 240 units, with winding paths, dense forest, cavern carved into a stepped mountain, raised snowy ridge, extensive ruins, zone-specific fog/colour and no physical destination signs. Atmospheric lighting is shader tint rather than physical lights; ambience remains synthesized placeholder material. Manual playtesting pending.
+Run npm test for world logic. Open via local server; visit all four zones, confirm music changes and rapid re-entry is smooth; collect four crystals (each only once), verify completion cue, pause/resume, return to hub and reset. Test separate audio bus controls. Browser and audible tests pending. Stage 3–6 not implemented. Stage 2.3 expands the world to 240 × 240 units, with winding paths, dense forest, cavern carved into a stepped mountain, raised snowy ridge, extensive ruins, zone-specific fog/colour and no physical destination signs. Atmospheric lighting is shader tint rather than physical lights; ambience remains synthesized placeholder material. Manual playtesting pending.
 
 ## Assets
 All geometry, palette and synthesized demo audio are original procedural assets; no Minecraft assets or third-party libraries are included.
+
+## Village and time of day
+Enter cottages through open doors. The day/night cycle lasts six minutes of active play; pause freezes time. Choose always day/night from the pause menu. Cave darkness is triggered by actual overhead cave geometry, not the eastern biome. Existing audio zones are unchanged; village uses the hub cue. No NPCs or enemies yet.

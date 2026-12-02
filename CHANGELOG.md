@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.3 — Village and day/night
+- Walk-in furnished cottages and mini-map footprints.
+- Six-minute day/night cycle, clock and day/night overrides.
+- Cave lighting triggered by overhead rock, with normally lit foothills.
+- NPCs and enemies deferred.
+
 ## 0.2.2 — Exploration and cave redesign
 - Expanded to 240 × 240 units; destinations around 100 units from spawn.
 - Carved irregular tunnel and chamber into continuous stepped rock massif.
