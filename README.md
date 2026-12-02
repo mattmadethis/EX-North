@@ -39,3 +39,6 @@ Representative campus with accessible hall, mission terminal, studio marker and 
 
 ## Stage 2.5.1 — Geographic world preview
 Open geographic.html. Load north-devon-geography.json from the local picker or place it in the repository root. Uses OS Terrain 50 and Devon OSM extract in a common British National Grid region. Elevation is vertically exaggerated 1.35×. Road/shoreline vectors and rasterized OSM land use are simplified. Water collision approximates water from DEM elevations and OSM water polygons; missing DEM cells are non-walkable. Bridge crossing geometry is preliminary, cave is not recreated, woodland is decorative. The original world remains available. © OpenStreetMap contributors, ODbL; contains OS data © Crown copyright and database right 2026. Browser testing pending.
+
+## Stage 2.5.2 — Smooth roads
+Roads use clipped polygon ribbons with rounded joins and contrasting shoulders, following the imported OSM centerlines. The immediate verges use continuous triangular terrain and matching walking height; surrounding terrain retains voxel blocks. No changes to source geography or bridge logic. Browser visual testing pending.
