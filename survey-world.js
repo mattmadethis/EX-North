@@ -196,7 +196,7 @@ export function bridgeMove(fromX,fromZ,x,z){const b=crossingAt(fromX,fromZ);if(b
 
 // Double-sided black-and-white bus stop flag, modelled on the supplied sign.
 const stopFlag=(()=>{const canvas=document.createElement('canvas');canvas.width=160;canvas.height=133;const g=canvas.getContext('2d');g.fillStyle='#000';g.fillRect(0,0,160,133);g.fillStyle='#fff';function round(x,y,w,h,r){g.beginPath();g.roundRect(x,y,w,h,r);g.fill()}round(3,3,154,92,3);round(3,98,154,32,3);g.fillStyle='#000';g.beginPath();g.moveTo(16,28);g.lineTo(138,28);g.quadraticCurveTo(146,28,146,37);g.lineTo(146,60);g.lineTo(117,66);g.lineTo(18,66);g.quadraticCurveTo(14,66,14,61);g.lineTo(14,48);g.lineTo(16,47);g.closePath();g.fill();g.fillStyle='#fff';round(22,35,8,27,2);for(const x of [36,63,90,117])round(x,35,23,12,2);for(const x of [44,110]){g.fillStyle='#fff';g.beginPath();g.arc(x,64,8.4,0,Math.PI*2);g.fill();g.fillStyle='#000';g.beginPath();g.arc(x,64,6.8,0,Math.PI*2);g.fill();g.fillStyle='#fff';g.beginPath();g.arc(x,64,3.3,0,Math.PI*2);g.fill()}g.fillStyle='#000';g.font='bold 20px Arial, sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('Bus Stop',80,115);const pixels=g.getImageData(0,0,160,133).data,runs=[];for(let j=0;j<133;j++){let i=0;while(i<160){if(pixels[(j*160+i)*4]<128){i++;continue}let k=i+1;while(k<160&&pixels[(j*160+k)*4]>=128)k++;runs.push([i,k,j]);i=k}}return runs})();
-function busStopSign(x,y,z){const w=1.12,h=w*133/160,cy=y+3.45,scale=w/160;block(x,cy,z,w,h,.10,[.035,.035,.035]);for(const face of [-1,1])for(const [i,k,j] of stopFlag)block(x+face*((i+k)/2-80)*scale,cy+(66.5-j-.5)*scale,z+face*.054,(k-i)*scale,scale,.006,[.96,.96,.94]);}
+function busStopSign(x,y,z){const w=1.12,h=w*133/160,cy=y+h/2,scale=w/160;block(x,cy,z,.10,h,w,[.035,.035,.035]);for(const face of [-1,1])for(const [i,k,j] of stopFlag)block(x+face*.054,cy+(66.5-j-.5)*scale,z-face*((i+k)/2-80)*scale,.006,scale,(k-i)*scale,[.96,.96,.94]);}
 // Open-front roadside shelter with a vending bay on the right.
 function stopShelter(x,y,z,label){const frame=[.18,.25,.27],panel=[.34,.52,.57],roof=[.23,.33,.35],base=[.52,.53,.50];const B=(dx,dy,dz,w,h,d,col,solid=false)=>block(x+dx,y+dy,z+dz,w,h,d,col,solid);
 B(0,-.08,-1,7.6,.16,5.4,base);B(0,4.25,-1,7.8,.32,5.5,roof);B(0,4.04,1.65,7.8,.28,.18,frame);
@@ -205,7 +205,7 @@ B(0,1.95,-3.5,7.2,3.9,.16,panel,true);for(const dx of [-3.5,-1.2,1.2,3.5])B(dx,2
 B(-3.6,1.85,-2.15,.12,3.7,2.5,panel,true);B(3.6,1.85,-2.15,.12,3.7,2.5,panel,true);
 B(-1.4,.53,-2.62,3.3,.17,.75,[.43,.32,.21],true);for(const dx of [-2.7,-.1])B(dx,.25,-2.62,.18,.5,.55,frame);
 B(-1.4,1.08,-3.12,3.3,.65,.12,[.43,.32,.21]);B(0,4.03,-.3,2.8,.04,.4,[.95,.93,.78]);
-busStopSign(x-3.6,y,z+1.77);
+busStopSign(x-3.77,y+4.41,z+.90);
 B(0,3.94,1.78,Math.min(5.2,Math.max(1.6,label.length*.25)),.36,.08,[.12,.18,.19]);signText(label,x,y+3.94,z+1.83,Math.min(5,Math.max(1.4,label.length*.23)),.25,1,[.95,.95,.87]);
 }
 // Stops occupy verified dry terrain cells; missing settlement anchors remain unavailable.
