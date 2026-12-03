@@ -1,5 +1,5 @@
 // Small dependency-free WebGL renderer, intentionally replaceable before XR.
-import {sites,surface,inCave,inHouse,daylight,terrainChunk,chunkSize,contactShade} from './survey-world.js?v=309';
+import {sites,surface,inCave,inHouse,daylight,terrainChunk,chunkSize,contactShade} from './survey-world.js?v=310';
 export function renderer(canvas,blocks){const gl=canvas.getContext('webgl',{antialias:true});if(!gl)throw Error('WebGL is unavailable');const vs=`attribute vec3 p;attribute vec3 color;attribute vec3 normal;attribute float material;uniform mat4 matrix;varying vec3 c;varying vec3 world;varying vec3 norm;varying float mat;varying float depth;void main(){gl_Position=matrix*vec4(p,1.);c=color;world=p;norm=normal;mat=material;depth=gl_Position.w;}`;
 const fs=`precision highp float;varying vec3 c;varying vec3 world;varying vec3 norm;varying float mat;varying float depth;uniform vec3 fog;uniform float nearFog;uniform float farFog;uniform float light;uniform vec3 sunDir;uniform float sunPower;uniform vec3 sunTint;uniform vec3 waterEye;uniform float waterTime;uniform float skyTwilight;
 float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
@@ -32,7 +32,26 @@ float glint=pow(max(0.,dot(reflect(-sunDir,wn),v)),38.);
 vec3 waterColor=reflected+sunTint*glint*.30*sunPower;
 gl_FragColor=vec4(mix(waterColor,fog,smoothstep(nearFog,farFog,depth)),1.);return;
 }
-if(mat>6.5){
+if(mat>7.5){
+vec2 q=uv;
+float nearDetail=1.-smoothstep(12.,65.,depth);
+float slabDetail=1.-smoothstep(35.,160.,depth);
+float size=mat>8.5?1.35:2.6;
+vec2 tile=q/size;
+tile.x+=mod(floor(tile.y),2.)*.5;
+vec2 f=fract(tile);
+float edge=min(min(f.x,1.-f.x),min(f.y,1.-f.y));
+float seam=1.-smoothstep(.009,.035,edge);
+float bevel=smoothstep(.035,.065,edge)*(1.-smoothstep(.065,.095,edge));
+float slab=hash(floor(tile));
+float grit=hash(floor(q*13.));
+float stain=hash(floor(q*.75));
+float broad=hash(floor(q*.16));
+base*=1.+(slab-.5)*.22*slabDetail+(grit-.5)*.23*nearDetail+(stain-.5)*.17*slabDetail+(broad-.5)*.12;
+base*=1.-seam*.45*slabDetail+bevel*.09*slabDetail;
+base+=vec3(.025,.012,-.008)*(slab-.5)*slabDetail;
+}
+else if(mat>6.5){
 float fine=hash(floor(world.xz*2.5));
 float mottled=hash(floor(world.xz*.45));
 float rows=sin(world.x*.85+world.z*.27);
