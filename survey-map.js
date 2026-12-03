@@ -1,4 +1,4 @@
-import {bounds,towns,sites,roads,coast,terrainKind,ground,campus,roundabout,bridges,busStation,busStops,practiceVenues,bidefordQuay} from './survey-world.js?v=321';
+import {bounds,towns,sites,roads,coast,terrainKind,ground,campus,roundabout,bridges,busStation,busStops,practiceVenues,bidefordQuay,ilfracombeHarbour} from './survey-world.js?v=323';
 const explored=new Set(),CELL=64,RADIUS=320;let revision=0;
 export function revealMap(x,z){const a=Math.floor((x+bounds)/CELL),b=Math.floor((z+bounds)/CELL);for(let i=-5;i<=5;i++)for(let j=-5;j<=5;j++){const c=a+i,d=b+j;if(c<0||d<0||c>=128||d>=128||Math.hypot((c+.5)*CELL-bounds-x,(d+.5)*CELL-bounds-z)>RADIUS)continue;const k=d*128+c;if(!explored.has(k)){explored.add(k);revision++}}}
 export function exportExploration(){return [...explored]}
@@ -12,6 +12,7 @@ b.strokeStyle='#a8d4dd';b.lineWidth=.9;for(const p of coast)line(p);
 b.strokeStyle='#d9bf8e';b.lineWidth=w>400?1.2:.7;for(const p of roads)line(p);b.strokeStyle='#e9d9ac';b.lineWidth=2;for(const p of bridges)line([p.a,p.b]);
 b.fillStyle='#fff';b.font='10px system-ui';b.textAlign='center';const labels=['Barnstaple','Bideford','Braunton','Ilfracombe','Combe Martin','Parracombe','Bratton Fleming','Blackmoor Gate','Woolacombe','Croyde','Georgeham','Lynton','Hartland','Clovelly','South Molton','Great Torrington','Appledore','Westward Ho!'];for(const t of towns){b.fillRect(px(t.x)-1,pz(t.z)-1,3,3);if(labels.includes(t.label)&&(w>400||['Barnstaple','Bideford','Ilfracombe','Lynton'].includes(t.label)))b.fillText(t.label,px(t.x),pz(t.z)-5)}
 if(bidefordQuay.length){const q=bidefordQuay[Math.floor(bidefordQuay.length/2)];b.fillStyle='#e8dac2';b.fillRect(px(q.x)-2,pz(q.z)-2,4,4);if(w>400)b.fillText('Bideford Quay',px(q.x)-32,pz(q.z)-8)}
+b.fillStyle='#e8dac2';b.fillRect(px(ilfracombeHarbour.x)-2,pz(ilfracombeHarbour.z)-2,4,4);if(w>400)b.fillText('Ilfracombe Harbour',px(ilfracombeHarbour.x)+30,pz(ilfracombeHarbour.z)-13);
 b.fillStyle='#ffc56c';b.fillRect(px(campus.x)-3,pz(campus.z)-3,6,6);if(w>400)b.fillText('College',px(campus.x),pz(campus.z)+13);
 b.fillStyle='#8edbe0';b.fillRect(px(busStation.x)-2,pz(busStation.z)-2,4,4);if(w>400)b.fillText('Bus station',px(busStation.x)+18,pz(busStation.z)-8);
 for(const s of busStops){b.fillStyle='#8edbe0';b.fillRect(px(s.x)-2,pz(s.z)-2,4,4)}
