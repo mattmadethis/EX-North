@@ -25,6 +25,10 @@ function collegeRoundabout(lines){
 export const bounds=4096,chunkSize=128,blocks=[],solids=[],houses=[],bridges=[],towns=data.towns,roads=[],coast=data.coast;
 // Additional settlement anchors from OS Open Names (British National Grid).
 for(const [label,e,n] of [['Georgeham',246480,139820],['Bratton Fleming',264245,137618],['Blackmoor Gate',264652,143161]])if(!towns.some(t=>t.label===label))towns.push({label,...gridToWorld(e,n)});
+const harbourOrigin=gridToWorld(252600,147860);
+export const ilfracombeHarbour={x:harbourOrigin.x,z:harbourOrigin.z,label:'Ilfracombe Harbour'};
+const harbourPads=[{x:harbourOrigin.x-14,z:harbourOrigin.z,w:36,d:8,y:1.5},{x:harbourOrigin.x,z:harbourOrigin.z,w:10,d:12,y:1.5},{x:harbourOrigin.x-30,z:harbourOrigin.z+8,w:12,d:24,y:1.5}];
+function harbourPadAt(x,z){return harbourPads.find(p=>Math.abs(x-p.x)<=p.w/2&&Math.abs(z-p.z)<=p.d/2)}
 const shelterPads=[];
 function shelterPadAt(x,z){return shelterPads.find(p=>Math.abs(x-p.x)<=6&&z>=p.z-6&&z<p.z+2)}
 export const campus={x:706,z:1044,w:48,d:40,label:'North Devon College'};
@@ -39,7 +43,7 @@ const raster=new Uint8Array(1200*1200);for(let r=0;r<1200;r++)for(const [c,n,k] 
 const index=(x,z)=>[Math.floor((x+4096)/8192*1200),Math.floor((z+4096)/8192*1200)];
 function cls(x,z){let [c,r]=index(x,z);return c<0||r<0||c>=1200||r>=1200?0:raster[r*1200+c]}
 function height(x,z){let {e,n}=worldToGrid(x,z);return dem.sample(e,n)}
-export function water(x,z){const f=waterfront(x,z);if(f)return f.wet;let h=height(x,z);return h===null||h<=0||cls(x,z)===1}
+export function water(x,z){if(harbourPadAt(x,z))return false;const f=waterfront(x,z);if(f)return f.wet;let h=height(x,z);return h===null||h<=0||cls(x,z)===1}
 const buckets=new Map();for(const line of roads)for(let i=1;i<line.length;i++){const a=line[i-1],b=line[i],seg=[a,b,line,i,Math.max(.6,(height(a[0],a[1])??0)/7.324*1.35),Math.max(.6,(height(b[0],b[1])??0)/7.324*1.35)];for(let x=Math.floor((Math.min(a[0],b[0])-32)/128);x<=Math.floor((Math.max(a[0],b[0])+32)/128);x++)for(let z=Math.floor((Math.min(a[1],b[1])-32)/128);z<=Math.floor((Math.max(a[1],b[1])+32)/128);z++){const k=x+','+z;if(!buckets.has(k))buckets.set(k,[]);buckets.get(k).push(seg)}}
 function distance(x,z,a,b){let dx=b[0]-a[0],dz=b[1]-a[1],t=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz||1)));return Math.hypot(x-a[0]-t*dx,z-a[1]-t*dz)}
 export function pathDistance(x,z){let d=Infinity;for(const [a,b] of buckets.get(Math.floor(x/128)+','+Math.floor(z/128))||[])d=Math.min(d,distance(x,z,a,b));return d}
@@ -49,7 +53,7 @@ const campusHeight=Math.max(2,(height(campus.x,campus.z)??47)/7.324*1.35);
 function campusAt(x,z){return Math.abs(x-campus.x)<=24&&Math.abs(z-campus.z)<=20}
 export const WATER_LEVEL=0;
 function elevation(x,z){if(stationAt(x,z))return busStation.y;if(campusAt(x,z))return campusHeight;const f=waterfront(x,z);if(f){if(f.wet)return WATER_LEVEL;const edge=f.t< f.b.len/2?f.b.start:f.b.end;return edge}if(water(x,z))return WATER_LEVEL;let h=Math.max(0,height(x,z)/7.324*1.35);let d=Math.max(Math.abs(x-campus.x)-24,Math.abs(z-campus.z)-20);if(d<24)h=campusHeight+(h-campusHeight)*Math.max(0,d/24);return h}
-export function ground(x,z){const p=shelterPadAt(x,z);return p?p.y:Math.round(elevation(x,z)*2)/2}
+export function ground(x,z){const h=harbourPadAt(x,z);if(h)return h.y;const p=shelterPadAt(x,z);return p?p.y:Math.round(elevation(x,z)*2)/2}
 // Continuous road verges use the same triangular interpolation for physics and geometry.
 const ROAD_HALF=2.8,VERGE=12;
 function roadCell(x,z,step){return pathDistance(x+step/2,z+step/2)<VERGE+step*.72&&!campusAt(x+step/2,z+step/2)}
@@ -72,7 +76,7 @@ function deckY(b,t){if(t<b.ramp)return .035+b.start+(b.deck-b.start)*Math.max(0,
 function crossingAt(x,z){return bridges.find(b=>{const {t,s}=local(b,x,z);return t>=-1e-6&&t<=b.len+1e-6&&Math.abs(s)<=b.width/2})}
 function waterfront(x,z){for(const b of bridges){const {t,s}=local(b,x,z);if(t< -20||t>b.len+20||Math.abs(s)>12)continue;const wet=t>b.ramp&&t<b.len-b.ramp;return {b,t,s,wet}}return null}
 function approachAt(x,z){return bridges.find(b=>{const {t,s}=local(b,x,z);return t>=-16&&t<=b.len+16&&Math.abs(s)<=b.width/2+3})}
-export function surface(x,z){const pad=shelterPadAt(x,z);if(pad)return pad.y;const b=crossingAt(x,z);return b?deckY(b,local(b,x,z).t):naturalSurface(x,z)}
+export function surface(x,z){const h=harbourPadAt(x,z);if(h)return h.y;const pad=shelterPadAt(x,z);if(pad)return pad.y;const b=crossingAt(x,z);return b?deckY(b,local(b,x,z).t):naturalSurface(x,z)}
 function bridgeGeometry(b){
  const stone=b.stone?[.61,.55,.44]:[.71,.72,.70],top=[.46,.46,.43];
  const pt=(t,s,y)=>[b.a[0]+b.ux*t-b.uz*s,y,b.a[1]+b.uz*t+b.ux*s];
@@ -89,7 +93,7 @@ for(const b of bridges)bridgeGeometry(b);
 // Vector buffer union, then tessellation: exactly one tarmac layer.
 const roadUnion=buildRoadUnion(roads,ROAD_HALF,chunkSize);
 function roadMesh(cx,cz,step){return roadUnion.mesh(cx,cz).map(t=>({vertices:t.map(([x,z])=>[x,(roadProfile(x,z)?.y??elevation(x,z))+.13,z]),color:[.36,.37,.36]}))}
-export function terrainKind(x,z){if(shelterPadAt(x,z))return 'town';if(stationAt(x,z))return 'town';if(campusAt(x,z))return 'town';if(water(x,z))return 'water';return ({2:'sand',3:'wood',4:'moor',5:'town',6:'field',7:'wetland'})[cls(x,z)]||'land'}
+export function terrainKind(x,z){if(harbourPadAt(x,z))return 'town';if(shelterPadAt(x,z))return 'town';if(stationAt(x,z))return 'town';if(campusAt(x,z))return 'town';if(water(x,z))return 'water';return ({2:'sand',3:'wood',4:'moor',5:'town',6:'field',7:'wetland'})[cls(x,z)]||'land'}
 export function inCave(){return false}export function inHouse(x,z){return campusAt(x,z)&&Math.abs(x-campus.x)<14&&Math.abs(z-campus.z)<10}
 export function daylight(hour){return Math.max(0,Math.min(1,(Math.sin((hour-6)*Math.PI/12)+.12)/.5))}
 export function environment(x,z){if(campusAt(x,z))return 'college';const k=cls(x,z);return ({1:'waterfront',2:'beach / dunes',3:'woodland',4:'moorland',5:'town',6:'countryside',7:'wetland'})[k]||'countryside'}
@@ -121,6 +125,7 @@ export function terrainChunk(cx,cz,step=4){
  function cell(x,z,s){
  const X=x+s/2,Z=z+s/2,k=terrainKind(X,Z),y=ground(X,Z),c=landscapeColor(k,X,Z,colors[k]);
  // Water is horizontal at a shared datum. Keep finer shoreline cells even at far LOD.
+ if(s>4&&harbourPads.some(p=>Math.abs(X-p.x)<p.w/2+s&&Math.abs(Z-p.z)<p.d/2+s)){for(let a=x;a<x+s;a+=4)for(let b=z;b<z+s;b+=4)cell(a,b,4);return}
  if(s>4&&shelterPads.some(p=>x<=p.x+4&&x+s>=p.x-4&&z<=p.z+2&&z+s>=p.z-6)){for(let a=x;a<x+s;a+=4)for(let b=z;b<z+s;b+=4)cell(a,b,4);return}
  if(s>4&&Math.abs(X-busStation.x)<24&&Math.abs(Z-busStation.z)<24){for(let a=x;a<x+s;a+=4)for(let b=z;b<z+s;b+=4)cell(a,b,4);return}
  if(s>4&&bridges.some(b=>x<=Math.max(b.a[0],b.b[0])+12&&x+s>=Math.min(b.a[0],b.b[0])-12&&z<=Math.max(b.a[1],b.b[1])+12&&z+s>=Math.min(b.a[1],b.b[1])-12)){for(let a=x;a<x+s;a+=4)for(let b=z;b<z+s;b+=4)cell(a,b,4);return}
@@ -183,7 +188,7 @@ signText('DEPARTURES',x,y+1.9,z-7.36,2.5,.30,1,[.12,.18,.19]);
 }
 for(const s of sites)block(s.x,surface(s.x,s.z)+.2,s.z,2,.4,2,[.45,.48,.43]);
 for(const s of interactions)block(s.x,surface(s.x,s.z)+.45,s.z,.8,.9,.8,s.color);
-export function canMove(x,z){return Math.abs(x)<4094&&Math.abs(z)<4094&&(crossingAt(x,z)||campusAt(x,z)||!water(Math.floor(x/4)*4+2,Math.floor(z/4)*4+2))&&!solids.some(b=>Math.abs(x-b.x)<b.w/2+.35&&Math.abs(z-b.z)<b.d/2+.35)}
+export function canMove(x,z){return Math.abs(x)<4094&&Math.abs(z)<4094&&(crossingAt(x,z)||campusAt(x,z)||harbourPadAt(x,z)||!water(Math.floor(x/4)*4+2,Math.floor(z/4)*4+2))&&!solids.some(b=>Math.abs(x-b.x)<b.w/2+.35&&Math.abs(z-b.z)<b.d/2+.35)}
 export function nearby(x,z,items=sites){return items.find(s=>Math.hypot(x-s.x,z-s.z)<2.5)}
 export function collect(set,id){if(set.has(id)||!sites.some(s=>s.id===id))return false;set.add(id);return true}
 
@@ -291,3 +296,39 @@ function buildBidefordQuay(){
  for(const [fraction,len,col,work] of [[.18,9,[.75,.20,.13],true],[.48,12,[.82,.28,.14],true],[.78,7,[.20,.43,.59],false]]){const p=rows[Math.floor((rows.length-1)*fraction)];boat(p,len,col,work)}
 }
 buildBidefordQuay();
+
+// Ilfracombe: stylised present-day harbour, informed by the historic plan.
+// Coordinates of Verity from the OS grid reference SS5260 4786.
+function buildIlfracombeHarbour(){
+ const {x,z}=ilfracombeHarbour,y=1.5,stone=[.55,.51,.43],coping=[.73,.70,.61],iron=[.18,.23,.23],bronze=[.28,.50,.42],patina=[.37,.57,.48],dark=[.19,.35,.30];
+ const B=(dx,dy,dz,w,h,d,col,solid=false,mat=0)=>{block(x+dx,y+dy,z+dz,w,h,d,col,solid);blocks[blocks.length-1].material=mat};
+ for(const p of harbourPads){block(p.x,p.y/2,p.z,p.w,p.y,p.d,stone);blocks[blocks.length-1].material=1;block(p.x,p.y+.025,p.z,p.w,.05,p.d,coping);blocks[blocks.length-1].material=8}
+ for(let dx=-28;dx<=-7;dx+=3){B(dx,.38,3.6,.15,.76,.15,iron);B(dx,.78,3.6,2.95,.10,.10,iron,true)}
+ for(let dz=0;dz<=17;dz+=3){B(-35.5,.4,dz,.18,.8,.18,iron);B(-35.5,.78,dz,.1,.1,2.95,iron,true)}
+ // Verity: low-poly bronze silhouette with stepped book plinth, raised arm and sword.
+ B(0,.18,0,2.6,.36,2.0,dark,true);B(.08,.48,.02,2.2,.25,1.7,bronze,true);B(-.12,.72,-.06,1.9,.24,1.5,patina,true);
+ // Approximate height in game deliberately enlarged relative to the terrain scale.
+ B(-.36,1.03,0,.48,.38,.85,bronze);B(.38,1.03,.06,.48,.38,.85,bronze);
+ B(-.31,1.83,0,.34,1.35,.40,bronze);B(.31,1.83,.08,.35,1.35,.42,patina);
+ B(-.24,2.85,0,.46,1.10,.48,bronze);B(.24,2.85,.08,.46,1.10,.48,patina);
+ B(0,3.48,0,.86,.68,.62,bronze);B(0,4.05,.14,.78,.70,.83,patina);B(0,4.67,0,.76,.82,.56,bronze);B(0,5.12,0,1.02,.34,.57,patina);
+ B(0,5.44,0,.28,.35,.29,bronze);B(0,5.85,.02,.54,.65,.49,patina);B(0,6.12,-.08,.51,.24,.43,dark);
+ B(-.61,4.67,0,.27,.84,.28,bronze);B(-.69,3.95,.03,.23,.75,.24,patina);B(-.72,3.55,.04,.23,.28,.25,bronze);
+ B(.57,5.62,0,.27,.98,.28,bronze);B(.53,6.46,0,.22,.78,.23,patina);B(.53,6.91,0,.26,.30,.26,bronze);
+ B(.53,7.12,0,.12,.35,.12,dark);B(.53,7.32,0,.60,.10,.13,dark);B(.53,8.52,0,.12,2.32,.065,[.76,.78,.71]);B(.53,9.73,0,.06,.16,.05,[.84,.85,.78]);
+ // Scales hanging from lowered hand.
+ B(-.72,3.18,.04,.06,.54,.06,dark);B(-.72,2.94,.04,.72,.06,.09,bronze);for(const q of [-1,1]){B(-.72+q*.28,2.73,.04,.035,.38,.035,dark);B(-.72+q*.28,2.52,.04,.37,.06,.28,patina)}
+ // Landing facilities, no ferry transition until Lundy exists.
+ B(-22,.12,3.6,6,.24,2.6,[.43,.42,.39]);B(-22,.55,3.6,.15,1.1,.15,iron);B(-22,1.20,3.6,3.6,.7,.13,[.12,.23,.28]);signText('LUNDY FERRY',x-22,y+1.2,z+3.68,3.3,.32,1,[.96,.94,.82]);
+ for(let i=0;i<4;i++)B(-27+i*3,.28,2.8,.30,.56,.30,iron,true);
+ // Harbour boats placed only in wet cells.
+ for(const [dx,dz,len,col] of [[-15,11,7,[.77,.21,.16]],[-23,12,8,[.22,.44,.64]],[-9,16,6,[.83,.81,.69]],[-28,20,6,[.19,.53,.42]]]){
+ if(![[-1,-len/2],[1,-len/2],[-1,len/2],[1,len/2]].every(([a,b])=>water(x+dx+a,z+dz+b)))continue;
+ const F=(a,b,c,w,h,d,k)=>block(x+dx+a,b,z+dz+c,w,h,d,k);
+ F(0,.16,0,2.5,.65,len-1,col);F(0,.18,-len/2+.35,1.5,.55,.9,col);F(0,.6,0,2.35,.18,len-1,[.88,.87,.79]);F(0,1.12,-len*.18,1.8,.90,1.8,[.93,.91,.82]);F(0,1.35,-len*.18-.92,1.55,.4,.08,[.18,.34,.39]);F(0,1.65,-len*.18,2,.15,2,iron);F(0,2.2,-len*.18,.09,1.05,.09,iron);
+ }
+ // Lantern Hill chapel: locate the existing hill on the north side of the quay.
+ let hill=null;for(let dx=-26;dx<=-8;dx+=2)for(let dz=-20;dz<=-7;dz+=2){const a=x+dx,b=z+dz,h=surface(a,b);if(!water(a,b)&&canMove(a,b)&&(!hill||h>hill.y))hill={x:a,z:b,y:h}}
+ if(hill){const q=hill;block(q.x,q.y+1.6,q.z,4.2,3.2,5.0,[.73,.66,.51],true);for(let i=0;i<4;i++)block(q.x,q.y+3.25+i*.28,q.z,4.6-i*.95,.32,5.4,[.38,.34,.29]);block(q.x,q.y+1.0,q.z+2.52,.9,2,.08,[.27,.22,.17]);block(q.x+2.13,q.y+1.9,q.z,.08,1.1,.65,[.22,.33,.35]);}
+}
+buildIlfracombeHarbour();
