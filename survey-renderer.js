@@ -1,5 +1,5 @@
 // Small dependency-free WebGL renderer, intentionally replaceable before XR.
-import {sites,surface,inCave,inHouse,daylight,terrainChunk,chunkSize,contactShade} from './survey-world.js?v=304';
+import {sites,surface,inCave,inHouse,daylight,terrainChunk,chunkSize,contactShade} from './survey-world.js?v=305';
 export function renderer(canvas,blocks){const gl=canvas.getContext('webgl',{antialias:true});if(!gl)throw Error('WebGL is unavailable');const vs=`attribute vec3 p;attribute vec3 color;attribute vec3 normal;attribute float material;uniform mat4 matrix;varying vec3 c;varying vec3 world;varying vec3 norm;varying float mat;varying float depth;void main(){gl_Position=matrix*vec4(p,1.);c=color;world=p;norm=normal;mat=material;depth=gl_Position.w;}`;
 const fs=`precision highp float;varying vec3 c;varying vec3 world;varying vec3 norm;varying float mat;varying float depth;uniform vec3 fog;uniform float nearFog;uniform float farFog;uniform float light;uniform vec3 sunDir;uniform float sunPower;uniform vec3 sunTint;uniform vec3 waterEye;uniform float waterTime;uniform float skyTwilight;
 float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
