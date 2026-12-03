@@ -3,13 +3,13 @@ import {assignments} from './assignments.js?v=314';
 import {extraArcade} from './extra-arcade.js?v=311';
 import {stemSystem} from './stem-system.js?v=315';
 import {crossingGame} from './bideford-crossing.js?v=311';
-import {survival,foodGeometry,nearbyFood} from './survival.js?v=321';
+import {survival,foodGeometry,nearbyFood} from './survival.js?v=323';
 import {journeyMinutes,clockText,drawJourney} from './bus-journey.js?v=313';
 import {bindBusBoard} from './bus-routes.js?v=313';
 import {moveBody,initBody} from './movement.js?v=267';
-import {blocks,spawn,campus,canMove,nearby,zone,sites,interactions,collect,surface,inCave,inHouse,locationName,sector,campusPoints,travelDestination,bridgeMove,busStation,busBoard,busStops,nearBusStop,nearbyPractice,practiceVenues} from './survey-world.js?v=321';
-import {makeMap,resetExploration,exportExploration,restoreExploration} from './survey-map.js?v=321';
-import {renderer} from './survey-renderer.js?v=321';import {DemoAudio} from './audio.js?v=283';
+import {blocks,spawn,campus,canMove,nearby,zone,sites,interactions,collect,surface,inCave,inHouse,locationName,sector,campusPoints,travelDestination,bridgeMove,busStation,busBoard,busStops,nearBusStop,nearbyPractice,practiceVenues} from './survey-world.js?v=323';
+import {makeMap,resetExploration,exportExploration,restoreExploration} from './survey-map.js?v=323';
+import {renderer} from './survey-renderer.js?v=323';import {DemoAudio} from './audio.js?v=283';
 const $=id=>document.getElementById(id),canvas=$('view'),menu=$('menu'),audio=new DemoAudio(),keys=new Set(),events=new EventTarget();
 const life=survival();const recovered=new Set();const stems=stemSystem(recovered,1);let stemRequest=0,stemSession=false;const nearWall=()=>Math.abs(camera.x-campus.x)<10&&Math.abs(camera.z-campus.z-7)<2.5;function stopStems(){stemRequest++;stemSession=false;stems.stop()}async function toggleStems(){if(stemSession){stopStems();audio.start().catch(()=>{});life.say('Stem playback stopped');return}if(!recovered.size){life.say('Recover a stem before playback');return}const id=++stemRequest;stemSession=true;audio.pause();try{const ok=await stems.play();if(id!==stemRequest)return;if(ok)life.say('Playing '+recovered.size+' / 5 stems');else{stemSession=false;audio.start().catch(()=>{})}}catch(e){if(id!==stemRequest)return;stemSession=false;life.say('Audio unavailable: '+e.message);audio.start().catch(()=>{})}}let pending=null,activeAssignment=null,practiceMode=false;const briefing=$('missionBriefing'),completion=$('missionComplete');const course=assignments.slice(0,5);const nextAssignment=()=>course[recovered.size]||null;const missionSite=()=>sites.find(s=>s.id===nextAssignment()?.id);
 function resumeWorld(){playing=true;arrivalFreeLook=true;menu.hidden=true;keys.clear();jumpQueued=false;audio.start().catch(()=>{});canvas.focus();try{canvas.requestPointerLock?.()?.catch?.(()=>{})}catch{}}
