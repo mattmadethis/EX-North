@@ -1,6 +1,8 @@
-import {bounds,towns,sites,roads,coast,terrainKind,ground,campus,roundabout,bridges,busStation,busStops,practiceVenues} from './survey-world.js?v=315';
+import {bounds,towns,sites,roads,coast,terrainKind,ground,campus,roundabout,bridges,busStation,busStops,practiceVenues} from './survey-world.js?v=316';
 const explored=new Set(),CELL=64,RADIUS=320;let revision=0;
 export function revealMap(x,z){const a=Math.floor((x+bounds)/CELL),b=Math.floor((z+bounds)/CELL);for(let i=-5;i<=5;i++)for(let j=-5;j<=5;j++){const c=a+i,d=b+j;if(c<0||d<0||c>=128||d>=128||Math.hypot((c+.5)*CELL-bounds-x,(d+.5)*CELL-bounds-z)>RADIUS)continue;const k=d*128+c;if(!explored.has(k)){explored.add(k);revision++}}}
+export function exportExploration(){return [...explored]}
+export function restoreExploration(cells){explored.clear();if(Array.isArray(cells))for(const k of cells)if(Number.isInteger(k)&&k>=0&&k<16384)explored.add(k);revision++}
 export function resetExploration(){explored.clear();revision++}
 export function makeMap(canvas){const ctx=canvas.getContext('2d'),w=canvas.width,h=canvas.height,px=x=>w/2+x*(w-12)/(bounds*2),pz=z=>h/2+z*(h-12)/(bounds*2),base=document.createElement('canvas');base.width=w;base.height=h;const b=base.getContext('2d'),palette={water:'#365b72',sand:'#dcc58e',wood:'#365b36',moor:'#807a55',town:'#a29c8a',field:'#759654',wetland:'#637d6c',road:'#8a887a',bridge:'#d2c9ad'};
 b.fillStyle='#365b72';b.fillRect(0,0,w,h);
