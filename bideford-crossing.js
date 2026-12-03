@@ -1,0 +1,25 @@
+// Original river-crossing arcade mission. No external assets.
+export function crossingGame(panel,onExit,onWin){
+ const canvas=panel.querySelector('canvas'),g=canvas.getContext('2d'),status=panel.querySelector('[data-status]'),start=panel.querySelector('[data-start]'),exit=panel.querySelector('[data-exit]');const W=480,H=432,T=48;
+ let active=false,running=false,won=false,level=1,lives=3,player,lanes,last=0,raf=0,time=0,homes=[],message='';
+ const wrap=(v,m)=>((v%m)+m)%m;
+ function resetPlayer(){player={x:W/2,y:8*T+T/2};time=40;}
+ function setup(){homes=[false,false,false];lanes=[{row:1,speed:46,kind:'log',width:144,period:225},{row:2,speed:-61,kind:'log',width:150,period:235},{row:3,speed:37,kind:'log',width:138,period:216},{row:5,speed:-65,kind:'car',width:64,period:180},{row:6,speed:82,kind:'car',width:86,period:220},{row:7,speed:-48,kind:'car',width:65,period:170}].map((l,i)=>({...l,speed:l.speed*(1+(level-1)*.25),offset:i*73+25}));resetPlayer()}
+ function positions(l){const a=[];for(let x=wrap(l.offset,l.period)-l.period;x<W;x+=l.period)a.push(x);return a}
+ function overlap(x,l){return positions(l).some(a=>x>=a+5&&x<=a+l.width-5)}
+ function lose(reason){lives--;message=reason;if(lives<=0){running=false;start.hidden=false;start.textContent='Try again';message='GAME OVER — '+reason;return}resetPlayer()}
+ function move(dx,dy){if(!running)return;player.x=Math.max(16,Math.min(W-16,player.x+dx*T));player.y=Math.max(T/2,Math.min(H-T/2,player.y+dy*T));if(player.y<T){const idx=[W/6,W/2,W*5/6].findIndex(x=>Math.abs(x-player.x)<43);if(idx<0||homes[idx]){lose('Missed landing');return}homes[idx]=true;if(homes.every(Boolean)){if(level===3){running=false;won=true;message='STEM 01 RECOVERED';start.hidden=false;start.textContent='Return to EX:North';onWin();return}level++;setup();message='LEVEL '+level;return}resetPlayer();message='Safe landing!'}}
+ function update(dt){if(!running)return;time-=dt;if(time<=0){lose('Time expired');return}for(const l of lanes)l.offset+=l.speed*dt;const lane=lanes.find(l=>l.row===Math.floor(player.y/T));if(lane){if(lane.kind==='car'&&positions(lane).some(x=>player.x+13>x&&player.x-13<x+lane.width)){lose('Traffic collision');return}if(lane.kind==='log'){if(!overlap(player.x,lane)){lose('Into the Torridge!');return}player.x+=lane.speed*dt;if(player.x<12||player.x>W-12){lose('Swept downstream');return}}}}
+ function rect(x,y,w,h,c){g.fillStyle=c;g.fillRect(Math.round(x),Math.round(y),w,h)}
+ function draw(){rect(0,0,W,H,'#101c20');for(let r=0;r<9;r++){rect(0,r*T,W,T,r===0||r===4||r===8?'#40552c':r<4?'#214b69':'#303038');if(r>0&&r<4){for(let x=0;x<W;x+=48)rect(x+(r%2)*10,r*T+9,22,2,'#38738a')}if(r>4&&r<8){for(let x=8;x<W;x+=40)rect(x,r*T+T-2,18,2,'#a99e72')}}for(let i=0;i<3;i++){const x=[W/6,W/2,W*5/6][i];rect(x-40,5,80,36,'#172a22');rect(x-35,9,70,28,homes[i]?'#99e15b':'#425d42');if(homes[i]){g.fillStyle='#142717';g.font='bold 20px monospace';g.textAlign='center';g.fillText('OK',x,29)}}
+ for(const l of lanes)for(const x of positions(l)){const y=l.row*T+7;if(l.kind==='log'){rect(x,y,l.width,34,'#795234');rect(x+3,y+3,l.width-6,5,'#b38b52');rect(x+4,y+26,l.width-8,4,'#4f3828');for(let j=15;j<l.width-4;j+=28)rect(x+j,y+8,3,16,'#956b43')}else{const c=l.row===5?'#e16649':l.row===6?'#e5bd53':'#78a9bd';rect(x+5,y,l.width-10,34,c);rect(x+17,y+5,l.width-34,24,'#22323b');rect(x+4,y+3,7,7,'#eae8bc');rect(x+4,y+24,7,7,'#eae8bc');rect(x+l.width-10,y+3,6,7,'#ad332b');rect(x+l.width-10,y+24,6,7,'#ad332b')}}
+ if(player){const x=player.x,y=player.y;rect(x-12,y-10,24,22,'#a5d957');rect(x-16,y+4,7,9,'#79a83f');rect(x+9,y+4,7,9,'#79a83f');rect(x-11,y-15,9,8,'#d8f5aa');rect(x+2,y-15,9,8,'#d8f5aa');rect(x-8,y-13,3,4,'#17261b');rect(x+5,y-13,3,4,'#17261b')}
+ status.textContent='LEVEL '+level+'/3  •  LIVES '+lives+'  •  TIME '+Math.ceil(time)+'  •  '+message;
+ }
+ function frame(now){if(!active)return;const dt=Math.min(.05,(now-last)/1000);last=now;update(dt);draw();raf=requestAnimationFrame(frame)}
+ function key(e){if(!active)return;const dirs={ArrowUp:[0,-1],KeyW:[0,-1],ArrowDown:[0,1],KeyS:[0,1],ArrowLeft:[-1,0],KeyA:[-1,0],ArrowRight:[1,0],KeyD:[1,0]};if(e.code==='Escape'){e.preventDefault();e.stopImmediatePropagation();close();return}if(dirs[e.code]){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)move(...dirs[e.code])}}
+ function close(){active=false;running=false;cancelAnimationFrame(raf);panel.hidden=true;document.removeEventListener('keydown',key,true);onExit(won)}
+ start.onclick=()=>{if(won){close();return}level=1;lives=3;message='Cross the road and river';setup();running=true;start.hidden=true;canvas.focus()};
+ exit.onclick=close;for(const b of panel.querySelectorAll('[data-dir]'))b.onclick=()=>{const [x,y]=b.dataset.dir.split(',').map(Number);move(x,y)};
+ return {open(){active=true;running=false;won=false;level=1;lives=3;message='Reach all three landing bays on each level';setup();panel.hidden=false;start.hidden=false;start.textContent='Start challenge';document.addEventListener('keydown',key,true);last=performance.now();raf=requestAnimationFrame(frame);start.focus()},get active(){return active}};
+}
