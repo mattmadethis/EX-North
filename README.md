@@ -1,5 +1,5 @@
-# EX34
-An independent browser-based North Devon exploration adventure with adaptive music, regional bus travel and a college hub. [Play EX34](https://mattmadethis.github.io/ex34/). Current build: 2.8.3a. See SPEC.md for the development plan.
+# EX:North
+An independent browser-based North Devon exploration adventure with adaptive music, regional bus travel and a college hub. [Play EX:North](https://mattmadethis.github.io/EX-North/). Current build: 2.8.3a. See SPEC.md for the development plan.
 
 ## Current game
 The geographic build uses OS Terrain 50 and OpenStreetMap data, a 30-minute day/night cycle, 24 transport points, animated bus journeys with a journey clock, and collectible discoveries. Press E at a bus stop to choose a service. Mission progression is under development. The following stage notes preserve the original prototype history.
