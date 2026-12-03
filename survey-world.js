@@ -273,15 +273,54 @@ function buildBidefordQuay(){
  block(x-.22,y+.10,mid,.44,.20,len,coping);
  block(x-.22,y+.30,mid,.18,.40,len,dark,true);
  for(let z=zMin+4;z<zMax;z+=12){block(x-.85,y+.38,z,.28,.76,.28,dark,true);block(x-.85,y+.76,z,.46,.14,.46,dark);}
- const palette=[[.83,.79,.68],[.88,.86,.78],[.69,.73,.70],[.76,.65,.53],[.86,.83,.72]];
- for(let i=1;i<rows.length-1;i+=3){
-  const p=rows[i],x=p.x-13,z=p.z,y=surface(x,z),h=5.4+(i%3)*.8,w=7,d=9;
-  if(![[-4,-4],[4,-4],[-4,4],[4,4],[0,0]].every(([dx,dz])=>canMove(x+dx,z+dz)&&!water(x+dx,z+dz))||pathDistance(x,z)<5)continue;
-  block(x,y+h/2,z,w,h,d,palette[i%palette.length],true);
-  for(let j=0;j<4;j++)block(x,y+h+.16+j*.30,z,w-j*1.45,.34,d+.35,[.23,.26,.27]);
-  block(x-1.5,y+h+1,z+2,.55,1.5,.55,[.56,.40,.32]);
-  for(const dz of [-2.8,0,2.8])for(let level=1;level<=2;level++){block(x+w/2+.03,y+level*1.8,z+dz,.12,1.35,1.1,[.94,.91,.83]);block(x+w/2+.11,y+level*1.8,z+dz,.05,1.12,.86,glass);block(x+w/2+.15,y+level*1.8,z+dz,.04,1.12,.08,[.90,.88,.81]);}
-  block(x+w/2+.08,y+.95,z,.12,1.8,1.1,[.23,.32,.33]);
+ // Continuous Georgian/Victorian-inspired quay frontage, with shared party walls.
+ const fronts=[
+ [7,2,[.74,.57,.45],'brick',[.28,.37,.34]],
+ [8,3,[.89,.83,.68],'render',[.46,.35,.23]],
+ [7,2,[.94,.92,.85],'render',[.22,.31,.29]],
+ [6,3,[.83,.85,.81],'parapet',[.29,.40,.44]],
+ [10,3,[.90,.89,.82],'render',[.40,.28,.20]],
+ [8,2,[.78,.77,.66],'render',[.29,.38,.30]],
+ [11,3,[.77,.80,.76],'formal',[.24,.32,.35]],
+ [7,3,[.90,.87,.78],'render',[.43,.31,.25]],
+ [8,2,[.85,.80,.70],'render',[.22,.33,.36]],
+ [8,3,[.92,.90,.84],'parapet',[.36,.30,.24]]
+ ];
+ const face=x-12.35,depth=8,cream=[.91,.89,.80],slate=[.24,.27,.28],sash=[.13,.23,.28];
+ let start=zMin;
+ function roofQuad(a,b,c,d,col){blocks.push({x:(a[0]+b[0]+c[0]+d[0])/4,z:(a[2]+b[2]+c[2]+d[2])/4,vertices:[a,b,c],color:col},{x:(a[0]+b[0]+c[0]+d[0])/4,z:(a[2]+b[2]+c[2]+d[2])/4,vertices:[a,c,d],color:col})}
+ for(let i=0;i<fronts.length;i++){
+ const [width,floors,col,style,shop]=fronts[i],z=start+width/2,h=2.55+(floors-1)*2.05,base=y,back=face-depth,top=base+h;
+ start+=width;
+ // Deep foundation prevents gaps on the sloping hillside behind the terrace.
+ block(face-depth/2,(base-4)/2,z,depth,base+4,width,col);
+ block(face-depth/2,base+h/2,z,depth,h,width,col,true);if(style==='brick')blocks[blocks.length-1].material=1;
+ const F=(dz,dy,w,ht,dep,k,off=.04)=>block(face+off,base+dy,z+dz,dep,ht,w,k);
+ F(0,h-.12,width,.18,.24,cream,.10);
+ if(style==='formal'||style==='brick'){for(const side of [-1,1])F(side*(width/2-.24),h/2,.37,h,.20,cream,.12);F(0,2.55,width,.14,.18,cream,.10)}
+ if(style==='parapet'){F(0,h+.38,width,.82,.34,col,.08);F(0,h+.83,width,.14,.42,cream,.10)}
+ const bays=width>=10?4:width>=7?3:2;
+ for(let f=1;f<floors;f++)for(let k=0;k<bays;k++){
+ const u=(k-(bays-1)/2)*(width/(bays+0.65)),v=2.55+(f-.5)*2.05,ww=style==='formal'?1.12:.88;
+ F(u,v,ww+.20,1.48,.16,cream,.09);F(u,v,ww,1.28,.08,sash,.19);
+ F(u,v, .065,1.28,.05,cream,.25);F(u,v-.02,ww,.065,.05,cream,.25);
+ if(style==='formal'){F(u,v+.78,ww+.28,.13,.19,cream,.13);F(u,v-.78,ww+.28,.12,.21,cream,.14)}
+ }
+ // Painted traditional ground-floor shop fronts: doors, pilasters, fascia and display panes.
+ F(0,1.22,width-.28,2.44,.15,shop,.11);
+ F(0,2.20,width-.38,.43,.19,shop,.22);F(0,2.45,width-.20,.09,.26,cream,.23);
+ const door=-width/2+.85;F(door,.98,.82,1.92,.12,[.16,.22,.22],.23);F(door,1.36,.54,.78,.06,sash,.31);
+ const avail=width-2.1,displayStart=-width/2+1.65,panes=width>=9?4:3;
+ for(let k=0;k<panes;k++){const u=displayStart+(k+.5)*avail/panes;F(u,1.13,avail/panes-.13,1.24,.08,[.22,.32,.34],.23);F(u,1.13,.045,1.24,.04,cream,.28)}
+ for(const u of [-width/2+.18,-width/2+1.52,width/2-.18])F(u,1.18,.18,2.34,.23,shop,.25);
+ F(0,.36,width-.4,.18,.18,shop,.24);
+ // Small sign fascia stripes instead of invented real business names.
+ for(let k=0;k<Math.floor(width*1.8);k++){const u=(k-(Math.floor(width*1.8)-1)/2)*.29;if((k+i)%4!==0)F(u,2.20,.12,.085,.035,cream,.34)}
+ const ridge=top+(style==='parapet'?.65:1.30),z0=z-width/2,z1=z+width/2,mx=face-depth/2;
+ roofQuad([back-.12,top,z0],[mx,ridge,z0],[mx,ridge,z1],[back-.12,top,z1],slate);
+ roofQuad([mx,ridge,z0],[face+.12,top,z0],[face+.12,top,z1],[mx,ridge,z1],slate);
+ for(const zz of [z0,z1])blocks.push({x:mx,z:zz,vertices:[[back,top,zz],[face,top,zz],[mx,ridge,zz]],color:col});
+ if(i%3!==1){block(mx-.8,ridge+.38,z+width*.31,.58,.82,.65,[.54,.39,.31]);block(mx-.8,ridge+.83,z+width*.31,.71,.12,.77,[.36,.31,.28]);}
  }
  function boat(p,len,col,work){
   const x=p.x+3.4,z=p.z;
