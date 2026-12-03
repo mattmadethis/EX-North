@@ -162,7 +162,7 @@ B(0,3.85,-14.25,8,.9,.18,[.18,.30,.34]);signText('NORTH DEVON COLLEGE',cx,y+3.85
 B(0,.055,0,27,.04,19,[.57,.59,.55]);blocks[blocks.length-1].material=9;B(0,.085,-4,3,.025,10,[.34,.42,.42]);
 B(-8,.6,-1,4.6,1.2,1.15,trim,true);B(-8,1.24,-1,4.9,.12,1.4,[.72,.66,.48]);B(-8,1.65,-1,.95,.65,.22,frame);B(-8,1.65,-1.13,.78,.48,.035,[.35,.76,.70]);
 B(-8,2.7,1.1,5,1.15,.18,[.20,.31,.34]);signText('INFORMATION',cx-8,y+2.7,cz+.99,3.8,.48,-1,[.94,.86,.60]);
-B(0,7.35,9.48,23,.75,.18,[.12,.22,.23]);signText('TRACK 01 / SOUNDTRACK',cx,y+7.35,cz+9.36,19,.54,-1,[.94,.86,.60]);
+B(0,7.35,9.48,23,.75,.18,[.12,.22,.23]);signText('STEM RECOVERY / SOUNDTRACK',cx,y+7.35,cz+9.36,19,.54,-1,[.94,.86,.60]);
 B(0,8.06,0,3,.08,1.2,[.93,.91,.72]);
 for(const p of campusPoints.filter(p=>p.id!=='mission')){block(p.x,y+.45,p.z,1.4,.9,1.4,p.id==='exhibition'?[.36,.76,.92]:[.85,.65,.26]);block(p.x,y+1.1,p.z,.6,.4,.6,[.95,.93,.76])}
 // Open-front bus station with three sheltered bays, benches and departure terminal.
@@ -236,7 +236,6 @@ const mountainMission=sites.find(s=>s.id==='mountain');const parracombeStop=busS
 const hartlandStop=busStops.find(s=>s.label==='Hartland');let hartlandFound=null;if(hartlandStop){for(let radius=10;radius<=80&&!hartlandFound;radius+=2){for(let i=0;i<32;i++){const a=Math.PI/2+i*Math.PI/16,x=hartlandStop.x+Math.cos(a)*radius,z=hartlandStop.z+Math.sin(a)*radius,y=surface(x,z);if(![[0,0],[2,0],[-2,0],[0,2],[0,-2]].every(([dx,dz])=>canMove(x+dx,z+dz)&&Math.abs(surface(x+dx,z+dz)-y)<=.5))continue;hartlandFound={id:'hartland',label:'Hartland',x,z,color:[.92,.45,.74]};break}}}const hartlandMission=hartlandFound||regionalSite('hartland','Hartland','Hartland',[15,15],[.92,.45,.74],'THE EDGE');if(hartlandFound)sites.push(hartlandFound);missionTerminal(hartlandMission,'THE EDGE');
 // Croyde is no longer a course assignment.
 const oldForest=sites.findIndex(s=>s.id==='forest');if(oldForest>=0)sites.splice(oldForest,1);
-for(const a of assignments.slice(5)){const stop=busStops.find(s=>s.label===a.place),t=towns.find(s=>s.label===a.place);const anchor=stop||t;if(!anchor)continue;let found=null;for(let r=14;r<=120&&!found;r+=4)for(let j=0;j<32;j++){const angle=Math.PI/2+j*Math.PI/16,x=anchor.x+Math.cos(angle)*r,z=anchor.z+Math.sin(angle)*r,y=surface(x,z);if(![[0,0],[2,0],[-2,0],[0,2],[0,-2]].every(([dx,dz])=>canMove(x+dx,z+dz)&&Math.abs(surface(x+dx,z+dz)-y)<=.5)||sites.some(s=>Math.hypot(x-s.x,z-s.z)<8))continue;found={id:a.id,label:a.place,x,z,color:a.track===2?[.4,.8,.95]:[.95,.55,.75],number:a.number};break}if(found){sites.push(found);missionTerminal(found,a.title.toUpperCase())}}
 for(const s of sites)s.number=assignments.find(a=>a.id===s.id)?.number;
 
 
