@@ -8,7 +8,7 @@ export const busRoutes=[
 {number:'301',destination:'Combe Martin',stops:['Muddiford','Ilfracombe','Combe Martin']},
 {number:'303',destination:'Woolacombe / Mortehoe',stops:['Braunton','Woolacombe','Mortehoe','Ilfracombe']},
 {number:'309',destination:'Lynmouth',stops:['Shirwell','Blackmoor Gate','Parracombe','Lynton','Lynmouth']},
-{number:'310',destination:'Lynmouth',stops:['Blackmoor Gate','Parracombe','Lynton','Lynmouth']},
+{number:'310',destination:'Lynmouth',stops:['Bratton Fleming','Blackmoor Gate','Parracombe','Lynton','Lynmouth']},
 {number:'155',destination:'South Molton',stops:['South Molton']},
 {number:'319',destination:'Hartland',stops:['Bideford','Clovelly','Hartland']},
 {number:'5B',destination:'Great Torrington',stops:['Bideford','Great Torrington']}
