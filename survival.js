@@ -1,4 +1,4 @@
-import {campus,busStops,busStation,terrainKind,canMove,surface,pathDistance,solids,sites} from './survey-world.js?v=319';
+import {campus,busStops,busStation,terrainKind,canMove,surface,pathDistance,solids,sites} from './survey-world.js?v=320';
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 export const foodPoints=[{x:campus.x+12.8,z:campus.z-3,face:'west',label:'College vending machine'}];
 for(const s of busStops){if(s.label==='Barnstaple'){foodPoints.push({x:busStation.x-8,z:busStation.z-6.8,label:'Bus station vending machine'});continue}foodPoints.push({x:s.x+2.1,z:s.z-2.42,baseY:surface(s.x,s.z),label:s.label+' vending machine'});}
