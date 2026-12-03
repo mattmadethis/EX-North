@@ -1,14 +1,14 @@
 // Original river-crossing arcade mission. No external assets.
 export function crossingGame(panel,onExit,onWin){
  const canvas=panel.querySelector('canvas'),g=canvas.getContext('2d'),status=panel.querySelector('[data-status]'),start=panel.querySelector('[data-start]'),exit=panel.querySelector('[data-exit]');const W=480,H=432,T=48;
- let active=false,running=false,won=false,level=1,lives=3,player,lanes,last=0,raf=0,time=0,homes=[],message='';
+ let practice=false,active=false,running=false,won=false,level=1,lives=3,player,lanes,last=0,raf=0,time=0,homes=[],message='';
  const wrap=(v,m)=>((v%m)+m)%m;
  function resetPlayer(){player={x:W/2,y:8*T+T/2};time=40;}
  function setup(){homes=[false,false,false];lanes=[{row:1,speed:46,kind:'log',width:144,period:225},{row:2,speed:-61,kind:'log',width:150,period:235},{row:3,speed:37,kind:'log',width:138,period:216},{row:5,speed:-65,kind:'car',width:64,period:180},{row:6,speed:82,kind:'car',width:86,period:220},{row:7,speed:-48,kind:'car',width:65,period:170}].map((l,i)=>({...l,speed:l.speed*(1+(level-1)*.25),offset:i*73+25}));resetPlayer()}
  function positions(l){const a=[];for(let x=wrap(l.offset,l.period)-l.period;x<W;x+=l.period)a.push(x);return a}
  function overlap(x,l){return positions(l).some(a=>x>=a+5&&x<=a+l.width-5)}
  function lose(reason){lives--;message=reason;if(lives<=0){running=false;start.hidden=false;start.textContent='Try again';message='GAME OVER — '+reason;return}resetPlayer()}
- function complete(){if(won)return;level=3;homes=[true,true,true];running=false;won=true;message='STEM 01 RECOVERED';start.hidden=false;start.textContent='Return to EX:North';onWin();start.focus()}
+ function complete(){if(won)return;level=3;homes=[true,true,true];running=false;won=true;message=practice?'PRACTICE COMPLETE':'STEM 01 RECOVERED';start.hidden=false;start.textContent='Return to EX:North';onWin();start.focus()}
  function move(dx,dy){if(!running)return;player.x=Math.max(16,Math.min(W-16,player.x+dx*T));player.y=Math.max(T/2,Math.min(H-T/2,player.y+dy*T));if(player.y<T){const idx=[W/6,W/2,W*5/6].findIndex(x=>Math.abs(x-player.x)<43);if(idx<0||homes[idx]){lose('Missed landing');return}homes[idx]=true;if(homes.every(Boolean)){if(level===3){complete();return}level++;setup();message='LEVEL '+level;return}resetPlayer();message='Safe landing!'}}
  function update(dt){if(!running)return;time-=dt;if(time<=0){lose('Time expired');return}for(const l of lanes)l.offset+=l.speed*dt;const lane=lanes.find(l=>l.row===Math.floor(player.y/T));if(lane){if(lane.kind==='car'&&positions(lane).some(x=>player.x+13>x&&player.x-13<x+lane.width)){lose('Traffic collision');return}if(lane.kind==='log'){if(!overlap(player.x,lane)){lose('Into the Torridge!');return}player.x+=lane.speed*dt;if(player.x<12||player.x>W-12){lose('Swept downstream');return}}}}
  function rect(x,y,w,h,c){g.fillStyle=c;g.fillRect(Math.round(x),Math.round(y),w,h)}
@@ -22,5 +22,5 @@ export function crossingGame(panel,onExit,onWin){
  function close(){active=false;running=false;cancelAnimationFrame(raf);panel.hidden=true;document.removeEventListener('keydown',key,true);onExit(won)}
  start.onclick=()=>{if(won){close();return}level=1;lives=3;message='Cross the road and river';setup();running=true;start.hidden=true;canvas.focus()};
  exit.onclick=close;for(const b of panel.querySelectorAll('[data-dir]'))b.onclick=()=>{const [x,y]=b.dataset.dir.split(',').map(Number);move(x,y)};
- return {open(){active=true;running=false;won=false;level=1;lives=3;message='Reach all three landing bays on each level';setup();panel.hidden=false;start.hidden=false;start.textContent='Start challenge';document.addEventListener('keydown',key,true);last=performance.now();raf=requestAnimationFrame(frame);start.focus()},get active(){return active}};
+ return {open(free=false){practice=free;panel.querySelector('small').textContent=practice?'EX:NORTH / FREE PLAY':'EX:NORTH / ASSIGNMENT 01';panel.querySelector('p').textContent=practice?'FREE PLAY · Reach all three landing bays on each level.':'BIDEFORD · Reach all three landing bays on each of three levels to recover stem 01.';active=true;running=false;won=false;level=1;lives=3;message='Reach all three landing bays on each level';setup();panel.hidden=false;start.hidden=false;start.textContent='Start challenge';document.addEventListener('keydown',key,true);last=performance.now();raf=requestAnimationFrame(frame);start.focus()},get active(){return active}};
 }
