@@ -247,3 +247,47 @@ for(const s of sites)s.number=assignments.find(a=>a.id===s.id)?.number;
 export const practiceVenues=[],practiceMachines=[];
 for(const v of [{id:'sunspot',name:'Sunspot Amusements',town:'Ilfracombe',e:251902,n:147778,color:[.83,.25,.20],track:2},{id:'carousel',name:'Carousel Arcade',town:'Westward Ho!',e:243308,n:129367,color:[.24,.55,.76],track:1},{id:'croydepark',name:'Croyde Holiday Park Arcade',town:'Croyde',track:3,color:[.34,.65,.37]}]){const anchor=v.e?gridToWorld(v.e,v.n):towns.find(t=>t.label===v.town);if(!anchor)continue;let best=null;for(let r=0;r<=100&&!best;r+=4){for(let j=0;j<(r?32:1);j++){const a=j*Math.PI/16,x=Math.floor((anchor.x+r*Math.cos(a))/4)*4+2,z=Math.floor((anchor.z+r*Math.sin(a))/4)*4+2,y=surface(x,z);if(![[-9,-5],[9,-5],[-9,5],[9,5],[0,0],[0,8],[-6,0],[6,0]].every(([dx,dz])=>canMove(x+dx,z+dz)&&!water(x+dx,z+dz)&&Math.abs(surface(x+dx,z+dz)-y)<=.5))continue;best={x,z,y};break}}if(!best)continue;const {x,z,y}=best;practiceVenues.push({...v,...best});const B=(dx,dy,dz,w,h,d,col,solid=false)=>block(x+dx,y+dy,z+dz,w,h,d,col,solid);const wall=[.66,.64,.55],trim=[.12,.20,.23];B(0,.06,0,18,.12,10,[.42,.44,.42]);B(0,2.5,-5,18,5,.4,wall,true);for(const side of [-1,1]){B(side*9,2.5,0,.4,5,10,wall,true);B(side*6,2.5,5,6,5,.4,wall,true);B(side*6,2.4,5.23,4.8,2.3,.08,[.15,.34,.40])}B(0,5.1,0,18.6,.35,10.6,trim);B(0,4.1,5,6,1.8,.4,wall);B(0,4.65,5.28,16,1.1,.18,v.color);signText(v.name.toUpperCase(),x,y+4.65,z+5.39,15,.7,1,[1,.94,.78]);B(0,3.5,5.3,6,.3,.9,trim);for(const [i,a] of assignments.filter(a=>a.track===v.track).entries()){const s={id:a.id,x:x+(i-2)*3.15,z:z-2.7,baseY:y+.12,color:v.color};missionTerminal(s,a.title.toUpperCase(),false,.67);practiceMachines.push({...s,venue:v.name,number:a.number})}}
 export function nearbyPractice(x,z){return practiceMachines.filter(s=>Math.hypot(x-s.x,z-s.z)<2.1).sort((a,b)=>Math.hypot(x-a.x,z-a.z)-Math.hypot(x-b.x,z-b.z))[0]}
+
+export const bidefordQuay=[];
+function buildBidefordQuay(){
+ const rows=[];
+ for(let z=1838;z>=1762;z-=4){
+  let edge=null;
+  for(let x=-650;x<=-590;x+=2){if(!water(x-2,z)&&water(x+2,z)&&!crossingAt(x,z)){edge=x;break}}
+  if(edge!==null)rows.push({x:edge,z});
+ }
+ if(rows.length<4)return;
+ const stone=[.51,.49,.43],coping=[.68,.65,.56],dark=[.19,.23,.25],glass=[.16,.30,.35];
+ for(const p of rows){
+  const x=p.x,z=p.z,y=Math.max(1,surface(x-4,z));bidefordQuay.push({x,z,y});
+  block(x-1,y/2,z,2,y+.12,4,stone);blocks[blocks.length-1].material=1;
+  block(x-3,y+.06,z,6,.12,4,coping);blocks[blocks.length-1].material=8;
+  block(x-.2,y+.14,z,.48,.28,4,coping);
+  block(x-.2,y+.28,z,.22,.56,4,dark,true);
+  if(rows.indexOf(p)%3===0){block(x-.85,y+.38,z,.28,.76,.28,dark,true);block(x-.85,y+.76,z,.46,.14,.46,dark);}
+ }
+ const palette=[[.83,.79,.68],[.88,.86,.78],[.69,.73,.70],[.76,.65,.53],[.86,.83,.72]];
+ for(let i=1;i<rows.length-1;i+=3){
+  const p=rows[i],x=p.x-13,z=p.z,y=surface(x,z),h=5.4+(i%3)*.8,w=7,d=9;
+  if(![[-4,-4],[4,-4],[-4,4],[4,4],[0,0]].every(([dx,dz])=>canMove(x+dx,z+dz)&&!water(x+dx,z+dz))||pathDistance(x,z)<5)continue;
+  block(x,y+h/2,z,w,h,d,palette[i%palette.length],true);
+  for(let j=0;j<4;j++)block(x,y+h+.16+j*.30,z,w-j*1.45,.34,d+.35,[.23,.26,.27]);
+  block(x-1.5,y+h+1,z+2,.55,1.5,.55,[.56,.40,.32]);
+  for(const dz of [-2.8,0,2.8])for(let level=1;level<=2;level++){block(x+w/2+.03,y+level*1.8,z+dz,.12,1.35,1.1,[.94,.91,.83]);block(x+w/2+.11,y+level*1.8,z+dz,.05,1.12,.86,glass);block(x+w/2+.15,y+level*1.8,z+dz,.04,1.12,.08,[.90,.88,.81]);}
+  block(x+w/2+.08,y+.95,z,.12,1.8,1.1,[.23,.32,.33]);
+ }
+ function boat(p,len,col,work){
+  const x=p.x+3.4,z=p.z;
+  if(![[-1,-len/2+1],[1,-len/2+1],[0,0],[-1,len/2-1],[1,len/2-1]].every(([dx,dz])=>water(x+dx,z+dz)))return;
+  const B=(dx,dy,dz,w,h,d,c)=>block(x+dx,dy,z+dz,w,h,d,c);
+  B(0,.18,0,3.3,.65,len-2,col);B(0,.24,-len/2+.7,2.3,.7,1.8,col);B(0,.24,len/2-.7,2.1,.7,1.7,col);
+  B(0,.64,0,3.15,.28,len-1.5,[.88,.87,.78]);B(0,.85,0,2.9,.16,len-1.8,[.37,.38,.35]);
+  B(0,1.58,-len*.21,2.3,1.4,2.5,[.91,.91,.82]);B(0,2.03,-len*.21-1.28,1.9,.65,.10,glass);
+  for(const side of [-1,1])B(side*1.17,2.03,-len*.21,.08,.65,1.8,glass);
+  B(0,2.36,-len*.21,2.6,.19,2.8,[.24,.29,.30]);B(0,3.22,-len*.21,.13,1.6,.13,dark);
+  if(work){B(.75,1.5,len*.2,.22,1.5,.22,[.82,.45,.18]);B(.75,2.35,len*.2-.65,.23,.22,1.5,[.82,.45,.18]);B(.75,1.95,len*.2-1.4,.12,.7,.12,dark);}
+  for(const side of [-1,1])for(const dz of [-len*.28,len*.28])B(side*1.68,.53,dz,.22,.42,.34,dark);
+ }
+ for(const [fraction,len,col,work] of [[.18,9,[.75,.20,.13],true],[.48,12,[.82,.28,.14],true],[.78,7,[.20,.43,.59],false]]){const p=rows[Math.floor((rows.length-1)*fraction)];boat(p,len,col,work)}
+}
+buildBidefordQuay();
