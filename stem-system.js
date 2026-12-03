@@ -1,0 +1,16 @@
+// Synchronized stem playback and waveform data derived from the actual audio.
+export function stemSystem(recovered){
+ const names=Array.from({length:5},(_,i)=>'stem-0'+(i+1));
+ const colors=[[.38,.82,.59],[.91,.68,.34],[.43,.65,.94],[.82,.55,.88],[.48,.83,.84]];
+ let ctx,master,buffers=new Map(),peaks=new Map(),loading=new Map(),sources=[],started=0,duration=0,token=0,volume=.45;
+ const getContext=()=>{if(!ctx){ctx=new (window.AudioContext||window.webkitAudioContext)();master=ctx.createGain();master.gain.value=volume;master.connect(ctx.destination)}return ctx};
+ async function load(name){if(buffers.has(name))return buffers.get(name);if(loading.has(name))return loading.get(name);const task=(async()=>{const c=getContext(),r=await fetch('./audio/stems/'+name+'.flac');if(!r.ok)throw Error(name+' unavailable ('+r.status+')');const b=await c.decodeAudioData(await r.arrayBuffer());buffers.set(name,b);const p=[];const n=96;for(let i=0;i<n;i++){let a=0;const from=Math.floor(i*b.length/n),to=Math.floor((i+1)*b.length/n),step=Math.max(1,Math.floor((to-from)/1500));for(let ch=0;ch<b.numberOfChannels;ch++){const d=b.getChannelData(ch);for(let j=from;j<to;j+=step)a=Math.max(a,Math.abs(d[j]))}p.push(a)}peaks.set(name,p);return b})();loading.set(name,task);try{return await task}finally{loading.delete(name)}}
+ function stop(){token++;for(const s of sources)try{s.stop()}catch{}sources=[];started=0;duration=0}
+ async function play(){stop();const id=token,c=getContext();await c.resume();const selected=names.filter(n=>recovered.has(n));if(!selected.length)return false;const bs=await Promise.all(selected.map(load));if(id!==token)return false;duration=Math.max(...bs.map(b=>b.duration));started=c.currentTime+.12;for(const b of bs){const s=c.createBufferSource();s.buffer=b;s.connect(master);s.start(started);sources.push(s)}return true}
+ function progress(){return started&&duration&&ctx?Math.min(1,Math.max(0,(ctx.currentTime-started)/duration)):0}
+ function playing(){return !!started&&progress()<1}
+ function setVolume(v){volume=v;if(master)master.gain.value=v}
+ function warm(){for(const n of names.filter(n=>recovered.has(n)))load(n).catch(()=>{})}
+ function geometry(x,y,z){const out=[],B=(dx,dy,w,h,col,d=.06)=>out.push({x:x+dx,y:y+dy,z,w,h,d,color:col});B(0,2.75,22,4.35,[.075,.13,.14],.18);for(let i=0;i<5;i++){const name=names[i],has=recovered.has(name),yy=4.23-i*.69;B(0,yy,21.5,.59,has?[.12,.22,.21]:[.12,.16,.17]);B(-10.15,yy,.35,.37,has?colors[i]:[.32,.35,.34],.13);const p=peaks.get(name);if(has&&p){for(let j=0;j<p.length;j++)B(-9.7+j*.205,yy,.15,.045+Math.min(1,p[j])*.48,colors[i],.14)}else{B(0,yy,19.3,.018,has?colors[i]:[.26,.32,.31],.13)}}if(playing())B(-9.7+19.5*progress(),2.85,.045,3.35,[1,.94,.77],.19);return out}
+ return {play,stop,playing,progress,setVolume,warm,geometry,get count(){return recovered.size}};
+}
