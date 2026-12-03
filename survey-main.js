@@ -1,4 +1,4 @@
-import {survival,foodGeometry,nearbyFood} from './survival.js?v=294';
+import {survival,foodGeometry,nearbyFood} from './survival.js?v=295';
 import {journeyMinutes,clockText,drawJourney} from './bus-journey.js?v=283';
 import {bindBusBoard} from './bus-routes.js?v=283';
 import {moveBody,initBody} from './movement.js?v=267';
