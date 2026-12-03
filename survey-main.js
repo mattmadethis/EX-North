@@ -1,4 +1,4 @@
-import {crossingGame} from './bideford-crossing.js?v=298';
+import {crossingGame} from './bideford-crossing.js?v=301';
 import {survival,foodGeometry,nearbyFood} from './survival.js?v=300';
 import {journeyMinutes,clockText,drawJourney} from './bus-journey.js?v=283';
 import {bindBusBoard} from './bus-routes.js?v=283';
