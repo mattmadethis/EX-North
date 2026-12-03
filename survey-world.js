@@ -120,7 +120,7 @@ export function terrainChunk(cx,cz,step=4){
  if(s>4&&bridges.some(b=>x<=Math.max(b.a[0],b.b[0])+12&&x+s>=Math.min(b.a[0],b.b[0])-12&&z<=Math.max(b.a[1],b.b[1])+12&&z+s>=Math.min(b.a[1],b.b[1])-12)){for(let a=x;a<x+s;a+=4)for(let b=z;b<z+s;b+=4)cell(a,b,4);return}
  if(s>4){const kinds=[k,terrainKind(x+2,z+2),terrainKind(x+s-2,z+2),terrainKind(x+2,z+s-2),terrainKind(x+s-2,z+s-2)];if(kinds.includes('water')&&kinds.some(v=>v!=='water')){for(let a=x;a<x+s;a+=4)for(let b=z;b<z+s;b+=4)cell(a,b,4);return}}
  if(k==='water'){const a=[x,WATER_LEVEL,z],b=[x+s,WATER_LEVEL,z],d=[x,WATER_LEVEL,z+s],e=[x+s,WATER_LEVEL,z+s];result.push({vertices:[a,b,d],color:c,material:4,contact:true},{vertices:[b,e,d],color:c,material:4,contact:true});return}
- const crossing=approachAt(X,Z);const q=crossing&&local(crossing,X,Z);const top=y;const base=-8;result.push({x:X,z:Z,y:(top+base)/2,w:s,d:s,h:top-base,color:c,material:['field','land','moor','wood','wetland','sand'].includes(k)?7:0,contact:true});
+ const crossing=approachAt(X,Z);const q=crossing&&local(crossing,X,Z);const top=y;const base=-8;result.push({x:X,z:Z,y:(top+base)/2,w:s,d:s,h:top-base,color:c,material:k==='town'?(campusAt(X,Z)?9:8):['field','land','moor','wood','wetland','sand'].includes(k)?7:0,contact:true});
  if(!stationAt(X,Z)&&!crossing&&k==='wood'&&s===4&&((x*17+z*31)&31)===0){result.push({x:X,z:Z,y:y+2,w:.8,d:.8,h:4,color:[.28,.21,.13]},{x:X,z:Z,y:y+4,w:3.4,d:3.4,h:3,color:[.18,.32,.17]})}
  // Sparse low-poly scrub and stones, only in near terrain; never on roads or crossings.
  if(s===4&&!crossing&&!campusAt(X,Z)&&!stationAt(X,Z)&&['field','land','moor','wetland'].includes(k)&&landscapeHash(x,z)<(k==='moor'?.075:.035)&&pathDistance(X,Z)>7){
@@ -138,7 +138,7 @@ const {x:cx,z:cz}=campus,y=campusHeight;
 // NDC headquarters: an accessible central reception, two wings and landscaped forecourt.
 const stone=[.72,.70,.63],trim=[.28,.36,.38],glass=[.26,.48,.57],frame=[.12,.23,.27],paving=[.48,.50,.48];
 const B=(dx,dy,dz,W,H,D,c,solid=false)=>block(cx+dx,y+dy,cz+dz,W,H,D,c,solid);
-B(0,-.15,0,48,.3,40,paving);B(0,.025,-15,7,.05,10,[.65,.64,.57]);
+B(0,-.12,0,48,.30,40,[.52,.53,.51]);blocks[blocks.length-1].material=9;B(0,.055,-15,7,.05,10,[.59,.57,.52]);blocks[blocks.length-1].material=9;
 B(0,4.2,10,28,8.4,.5,stone,true);
 for(const s of [-1,1]){
  B(s*14,4.2,0,.5,8.4,20,stone,true);
@@ -156,14 +156,14 @@ for(const s of [-1,1]){B(s*3.5,1.65,-13.8,.35,3.3,.35,trim,true);B(s*2.65,1.65,-
 B(0,3.25,-10,5.5,.5,.5,frame);B(0,3.13,-12,3.6,.10,1.3,[.97,.89,.65]);
 B(0,3.85,-14.25,8,.9,.18,[.18,.30,.34]);signText('NORTH DEVON COLLEGE',cx,y+3.85,cz-14.37,7.4,.65,-1,[.95,.96,.91]);
 // Interior: central aisle remains open; reception counter and reports console to the west.
-B(0,.018,0,27,.036,19,[.57,.59,.55]);B(0,.04,-4,3,.025,10,[.34,.42,.42]);
+B(0,.055,0,27,.04,19,[.57,.59,.55]);blocks[blocks.length-1].material=9;B(0,.085,-4,3,.025,10,[.34,.42,.42]);
 B(-8,.6,-1,4.6,1.2,1.15,trim,true);B(-8,1.24,-1,4.9,.12,1.4,[.72,.66,.48]);B(-8,1.65,-1,.95,.65,.22,frame);B(-8,1.65,-1.13,.78,.48,.035,[.35,.76,.70]);
 B(-8,2.7,1.1,5,1.15,.18,[.20,.31,.34]);signText('INFORMATION',cx-8,y+2.7,cz+.99,3.8,.48,-1,[.94,.86,.60]);
 B(0,7.35,9.48,23,.75,.18,[.12,.22,.23]);signText('STEM RECOVERY / SOUNDTRACK',cx,y+7.35,cz+9.36,19,.54,-1,[.94,.86,.60]);
 B(0,8.06,0,3,.08,1.2,[.93,.91,.72]);
 for(const p of campusPoints.filter(p=>p.id!=='mission')){block(p.x,y+.45,p.z,1.4,.9,1.4,p.id==='exhibition'?[.36,.76,.92]:[.85,.65,.26]);block(p.x,y+1.1,p.z,.6,.4,.6,[.95,.93,.76])}
 // Open-front bus station with three sheltered bays, benches and departure terminal.
-{const {x,z,y}=busStation;block(x,y-.16,z,20,.3,20,[.40,.43,.42]);
+{const {x,z,y}=busStation;block(x,y-.12,z,20,.3,20,[.45,.47,.46]);blocks[blocks.length-1].material=8;
 block(x,y+2.1,z-8,18,4.2,.5,[.62,.58,.50],true);
 block(x,y+4.4,z-3,19,.45,11,[.22,.34,.38]);
 for(const dx of [-9,-3,3,9]){block(x+dx,y+2.1,z+2,.35,4.2,.35,[.35,.40,.40],true)}
