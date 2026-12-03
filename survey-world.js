@@ -25,6 +25,8 @@ function collegeRoundabout(lines){
 export const bounds=4096,chunkSize=128,blocks=[],solids=[],houses=[],bridges=[],towns=data.towns,roads=[],coast=data.coast;
 // Additional settlement anchors from OS Open Names (British National Grid).
 for(const [label,e,n] of [['Georgeham',246480,139820],['Bratton Fleming',264245,137618],['Blackmoor Gate',264652,143161]])if(!towns.some(t=>t.label===label))towns.push({label,...gridToWorld(e,n)});
+const shelterPads=[];
+function shelterPadAt(x,z){return shelterPads.find(p=>Math.abs(x-p.x)<=6&&z>=p.z-6&&z<p.z+2)}
 export const campus={x:706,z:1044,w:48,d:40,label:'North Devon College'};
 export const busStation={x:794,z:918,y:1.5,label:'Barnstaple Bus Station'};
 export const busBoard={x:busStation.x,z:busStation.z-6,label:'Bus departures'};
@@ -47,7 +49,7 @@ const campusHeight=Math.max(2,(height(campus.x,campus.z)??47)/7.324*1.35);
 function campusAt(x,z){return Math.abs(x-campus.x)<=24&&Math.abs(z-campus.z)<=20}
 export const WATER_LEVEL=0;
 function elevation(x,z){if(stationAt(x,z))return busStation.y;if(campusAt(x,z))return campusHeight;const f=waterfront(x,z);if(f){if(f.wet)return WATER_LEVEL;const edge=f.t< f.b.len/2?f.b.start:f.b.end;return edge}if(water(x,z))return WATER_LEVEL;let h=Math.max(0,height(x,z)/7.324*1.35);let d=Math.max(Math.abs(x-campus.x)-24,Math.abs(z-campus.z)-20);if(d<24)h=campusHeight+(h-campusHeight)*Math.max(0,d/24);return h}
-export function ground(x,z){return Math.round(elevation(x,z)*2)/2}
+export function ground(x,z){const p=shelterPadAt(x,z);return p?p.y:Math.round(elevation(x,z)*2)/2}
 // Continuous road verges use the same triangular interpolation for physics and geometry.
 const ROAD_HALF=2.8,VERGE=12;
 function roadCell(x,z,step){return pathDistance(x+step/2,z+step/2)<VERGE+step*.72&&!campusAt(x+step/2,z+step/2)}
@@ -70,7 +72,7 @@ function deckY(b,t){if(t<b.ramp)return .035+b.start+(b.deck-b.start)*Math.max(0,
 function crossingAt(x,z){return bridges.find(b=>{const {t,s}=local(b,x,z);return t>=-1e-6&&t<=b.len+1e-6&&Math.abs(s)<=b.width/2})}
 function waterfront(x,z){for(const b of bridges){const {t,s}=local(b,x,z);if(t< -20||t>b.len+20||Math.abs(s)>12)continue;const wet=t>b.ramp&&t<b.len-b.ramp;return {b,t,s,wet}}return null}
 function approachAt(x,z){return bridges.find(b=>{const {t,s}=local(b,x,z);return t>=-16&&t<=b.len+16&&Math.abs(s)<=b.width/2+3})}
-export function surface(x,z){const b=crossingAt(x,z);return b?deckY(b,local(b,x,z).t):naturalSurface(x,z)}
+export function surface(x,z){const pad=shelterPadAt(x,z);if(pad)return pad.y;const b=crossingAt(x,z);return b?deckY(b,local(b,x,z).t):naturalSurface(x,z)}
 function bridgeGeometry(b){
  const stone=b.stone?[.61,.55,.44]:[.71,.72,.70],top=[.46,.46,.43];
  const pt=(t,s,y)=>[b.a[0]+b.ux*t-b.uz*s,y,b.a[1]+b.uz*t+b.ux*s];
@@ -87,7 +89,7 @@ for(const b of bridges)bridgeGeometry(b);
 // Vector buffer union, then tessellation: exactly one tarmac layer.
 const roadUnion=buildRoadUnion(roads,ROAD_HALF,chunkSize);
 function roadMesh(cx,cz,step){return roadUnion.mesh(cx,cz).map(t=>({vertices:t.map(([x,z])=>[x,(roadProfile(x,z)?.y??elevation(x,z))+.13,z]),color:[.36,.37,.36]}))}
-export function terrainKind(x,z){if(stationAt(x,z))return 'town';if(campusAt(x,z))return 'town';if(water(x,z))return 'water';return ({2:'sand',3:'wood',4:'moor',5:'town',6:'field',7:'wetland'})[cls(x,z)]||'land'}
+export function terrainKind(x,z){if(shelterPadAt(x,z))return 'town';if(stationAt(x,z))return 'town';if(campusAt(x,z))return 'town';if(water(x,z))return 'water';return ({2:'sand',3:'wood',4:'moor',5:'town',6:'field',7:'wetland'})[cls(x,z)]||'land'}
 export function inCave(){return false}export function inHouse(x,z){return campusAt(x,z)&&Math.abs(x-campus.x)<14&&Math.abs(z-campus.z)<10}
 export function daylight(hour){return Math.max(0,Math.min(1,(Math.sin((hour-6)*Math.PI/12)+.12)/.5))}
 export function environment(x,z){if(campusAt(x,z))return 'college';const k=cls(x,z);return ({1:'waterfront',2:'beach / dunes',3:'woodland',4:'moorland',5:'town',6:'countryside',7:'wetland'})[k]||'countryside'}
@@ -119,6 +121,7 @@ export function terrainChunk(cx,cz,step=4){
  function cell(x,z,s){
  const X=x+s/2,Z=z+s/2,k=terrainKind(X,Z),y=ground(X,Z),c=landscapeColor(k,X,Z,colors[k]);
  // Water is horizontal at a shared datum. Keep finer shoreline cells even at far LOD.
+ if(s>4&&shelterPads.some(p=>x<=p.x+4&&x+s>=p.x-4&&z<=p.z+2&&z+s>=p.z-6)){for(let a=x;a<x+s;a+=4)for(let b=z;b<z+s;b+=4)cell(a,b,4);return}
  if(s>4&&Math.abs(X-busStation.x)<24&&Math.abs(Z-busStation.z)<24){for(let a=x;a<x+s;a+=4)for(let b=z;b<z+s;b+=4)cell(a,b,4);return}
  if(s>4&&bridges.some(b=>x<=Math.max(b.a[0],b.b[0])+12&&x+s>=Math.min(b.a[0],b.b[0])-12&&z<=Math.max(b.a[1],b.b[1])+12&&z+s>=Math.min(b.a[1],b.b[1])-12)){for(let a=x;a<x+s;a+=4)for(let b=z;b<z+s;b+=4)cell(a,b,4);return}
  if(s>4){const kinds=[k,terrainKind(x+2,z+2),terrainKind(x+s-2,z+2),terrainKind(x+2,z+s-2),terrainKind(x+s-2,z+s-2)];if(kinds.includes('water')&&kinds.some(v=>v!=='water')){for(let a=x;a<x+s;a+=4)for(let b=z;b<z+s;b+=4)cell(a,b,4);return}}
@@ -193,20 +196,21 @@ export function bridgeMove(fromX,fromZ,x,z){const b=crossingAt(fromX,fromZ);if(b
 
 // Double-sided black-and-white bus stop flag, modelled on the supplied sign.
 const stopFlag=(()=>{const canvas=document.createElement('canvas');canvas.width=160;canvas.height=133;const g=canvas.getContext('2d');g.fillStyle='#000';g.fillRect(0,0,160,133);g.fillStyle='#fff';function round(x,y,w,h,r){g.beginPath();g.roundRect(x,y,w,h,r);g.fill()}round(3,3,154,92,3);round(3,98,154,32,3);g.fillStyle='#000';g.beginPath();g.moveTo(16,28);g.lineTo(138,28);g.quadraticCurveTo(146,28,146,37);g.lineTo(146,60);g.lineTo(117,66);g.lineTo(18,66);g.quadraticCurveTo(14,66,14,61);g.lineTo(14,48);g.lineTo(16,47);g.closePath();g.fill();g.fillStyle='#fff';round(22,35,8,27,2);for(const x of [36,63,90,117])round(x,35,23,12,2);for(const x of [44,110]){g.fillStyle='#fff';g.beginPath();g.arc(x,64,8.4,0,Math.PI*2);g.fill();g.fillStyle='#000';g.beginPath();g.arc(x,64,6.8,0,Math.PI*2);g.fill();g.fillStyle='#fff';g.beginPath();g.arc(x,64,3.3,0,Math.PI*2);g.fill()}g.fillStyle='#000';g.font='bold 20px Arial, sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('Bus Stop',80,115);const pixels=g.getImageData(0,0,160,133).data,runs=[];for(let j=0;j<133;j++){let i=0;while(i<160){if(pixels[(j*160+i)*4]<128){i++;continue}let k=i+1;while(k<160&&pixels[(j*160+k)*4]>=128)k++;runs.push([i,k,j]);i=k}}return runs})();
-function busStopSign(x,y,z){const w=1.12,h=w*133/160,cy=y+2.03,scale=w/160;const poleH=cy-y-h/2;block(x,y+poleH/2,z,.12,poleH,.12,[.24,.28,.29]);block(x,cy,z,w,h,.10,[.035,.035,.035]);for(const face of [-1,1])for(const [i,k,j] of stopFlag)block(x+face*((i+k)/2-80)*scale,cy+(66.5-j-.5)*scale,z+face*.054,(k-i)*scale,scale,.006,[.96,.96,.94]);}
+function busStopSign(x,y,z){const w=1.12,h=w*133/160,cy=y+3.45,scale=w/160;block(x,cy,z,w,h,.10,[.035,.035,.035]);for(const face of [-1,1])for(const [i,k,j] of stopFlag)block(x+face*((i+k)/2-80)*scale,cy+(66.5-j-.5)*scale,z+face*.054,(k-i)*scale,scale,.006,[.96,.96,.94]);}
 // Open-front roadside shelter with a vending bay on the right.
-function stopShelter(x,y,z){const frame=[.18,.25,.27],panel=[.34,.52,.57],roof=[.23,.33,.35],base=[.52,.53,.50];const B=(dx,dy,dz,w,h,d,col,solid=false)=>block(x+dx,y+dy,z+dz,w,h,d,col,solid);
+function stopShelter(x,y,z,label){const frame=[.18,.25,.27],panel=[.34,.52,.57],roof=[.23,.33,.35],base=[.52,.53,.50];const B=(dx,dy,dz,w,h,d,col,solid=false)=>block(x+dx,y+dy,z+dz,w,h,d,col,solid);
 B(0,-.08,-1,7.6,.16,5.4,base);B(0,4.25,-1,7.8,.32,5.5,roof);B(0,4.04,1.65,7.8,.28,.18,frame);
 for(const dx of [-3.6,3.6])for(const dz of [-3.5,1.5])B(dx,2.05,dz,.18,4.1,.18,frame,true);
 B(0,1.95,-3.5,7.2,3.9,.16,panel,true);for(const dx of [-3.5,-1.2,1.2,3.5])B(dx,2,-3.38,.1,4,.1,frame);
 B(-3.6,1.85,-2.15,.12,3.7,2.5,panel,true);B(3.6,1.85,-2.15,.12,3.7,2.5,panel,true);
 B(-1.4,.53,-2.62,3.3,.17,.75,[.43,.32,.21],true);for(const dx of [-2.7,-.1])B(dx,.25,-2.62,.18,.5,.55,frame);
 B(-1.4,1.08,-3.12,3.3,.65,.12,[.43,.32,.21]);B(0,4.03,-.3,2.8,.04,.4,[.95,.93,.78]);
-busStopSign(x-3.9,y,z+1.7);
+busStopSign(x-3.6,y,z+1.77);
+B(0,3.94,1.78,Math.min(5.2,Math.max(1.6,label.length*.25)),.36,.08,[.12,.18,.19]);signText(label,x,y+3.94,z+1.83,Math.min(5,Math.max(1.4,label.length*.23)),.25,1,[.95,.95,.87]);
 }
 // Stops occupy verified dry terrain cells; missing settlement anchors remain unavailable.
 export const busStops=[{label:'Barnstaple',x:busBoard.x,z:busBoard.z,arrivalX:busStation.x,arrivalZ:busStation.z-3}];
-for(const label of new Set(busRoutes.flatMap(r=>r.stops))){const t=towns.find(t=>t.label===label);if(!t)continue;let best=null;for(let radius=0;radius<=100;radius+=4){for(let i=0;i<(radius?32:1);i++){const a=i*Math.PI/16,x=Math.floor((t.x+radius*Math.cos(a))/4)*4+2,z=Math.floor((t.z+radius*Math.sin(a))/4)*4+2,y=surface(x,z);if(!canMove(x,z)||water(x,z)||approachAt(x,z))continue; if(![[0,0],[4,0],[-4,0],[0,4],[0,-4],[0,2],[-4,-4],[4,-4],[-4,4],[4,4]].every(([dx,dz])=>canMove(x+dx,z+dz)&&Math.abs(surface(x+dx,z+dz)-y)<=.5))continue;best={label,x,z,arrivalX:x,arrivalZ:z+2};break}if(best)break}if(!best)continue;busStops.push(best);const {x,z}=best,y=surface(x,z);stopShelter(x,y,z);}
+for(const label of new Set(busRoutes.flatMap(r=>r.stops))){const t=towns.find(t=>t.label===label);if(!t)continue;let best=null;for(let radius=0;radius<=100;radius+=4){for(let i=0;i<(radius?32:1);i++){const a=i*Math.PI/16,x=Math.floor((t.x+radius*Math.cos(a))/4)*4+2,z=Math.floor((t.z+radius*Math.sin(a))/4)*4+2,y=surface(x,z);if(!canMove(x,z)||water(x,z)||approachAt(x,z))continue; if(![[0,0],[4,0],[-4,0],[0,4],[0,-4],[0,2],[-4,-4],[4,-4],[-4,4],[4,4]].every(([dx,dz])=>canMove(x+dx,z+dz)&&Math.abs(surface(x+dx,z+dz)-y)<=.5))continue;best={label,x,z,arrivalX:x,arrivalZ:z+2};break}if(best)break}if(!best)continue;const {x,z}=best,y=surface(x,z);shelterPads.push({x,z,y});busStops.push(best);stopShelter(x,y,z,label);}
 export function nearBusStop(x,z){return busStops.find(s=>Math.hypot(x-s.x,z-s.z)<4)}
 
 // Place the first assignment beside a reachable Bideford arrival point.
