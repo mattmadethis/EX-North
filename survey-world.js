@@ -1,5 +1,5 @@
 // Geographic prototype: OS Terrain 50 + OpenStreetMap Devon. No external runtime dependencies.
-import {busRoutes} from './bus-routes.js?v=283';
+import {busRoutes} from './bus-routes.js?v=313';
 import {loadTerrain,worldToGrid,gridToWorld} from './geography.js';
 import {prepareRoads,buildRoadUnion} from './road-union.js?v=267';
 const data=globalThis.voxelGeography??await fetch('./north-devon-geography.json').then(r=>{if(!r.ok)throw Error('Geography JSON not installed');return r.json()});
@@ -22,6 +22,8 @@ function collegeRoundabout(lines){
  prepared.push(ring);return prepared;
 }
 export const bounds=4096,chunkSize=128,blocks=[],solids=[],houses=[],bridges=[],towns=data.towns,roads=[],coast=data.coast;
+// Additional settlement anchors from OS Open Names (British National Grid).
+for(const [label,e,n] of [['Bratton Fleming',264245,137618],['Blackmoor Gate',264652,143161]])if(!towns.some(t=>t.label===label))towns.push({label,...gridToWorld(e,n)});
 export const campus={x:706,z:1044,w:48,d:40,label:'North Devon College'};
 export const busStation={x:794,z:918,y:1.5,label:'Barnstaple Bus Station'};
 export const busBoard={x:busStation.x,z:busStation.z-6,label:'Bus departures'};
