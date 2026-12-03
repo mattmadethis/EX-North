@@ -56,7 +56,7 @@ const campusHeight=Math.max(2,(height(campus.x,campus.z)??47)/7.324*1.35);
 function campusAt(x,z){return Math.abs(x-campus.x)<=24&&Math.abs(z-campus.z)<=20}
 export const WATER_LEVEL=0;
 function elevation(x,z){if(stationAt(x,z))return busStation.y;if(campusAt(x,z))return campusHeight;const f=waterfront(x,z);if(f){if(f.wet)return WATER_LEVEL;const edge=f.t< f.b.len/2?f.b.start:f.b.end;return edge}if(water(x,z))return WATER_LEVEL;let h=Math.max(0,height(x,z)/7.324*1.35);let d=Math.max(Math.abs(x-campus.x)-24,Math.abs(z-campus.z)-20);if(d<24)h=campusHeight+(h-campusHeight)*Math.max(0,d/24);return h}
-export function ground(x,z){if(quayAt(x,z))return quayGrade.y-.04;if(quayWater(x,z))return 0;const h=harbourPadAt(x,z);if(h)return h.y;const p=shelterPadAt(x,z);return p?p.y:Math.round(elevation(x,z)*2)/2}
+export function ground(x,z){if(quayAt(x,z))return quayGrade.y-.24;if(quayWater(x,z))return 0;const h=harbourPadAt(x,z);if(h)return h.y;const p=shelterPadAt(x,z);return p?p.y:Math.round(elevation(x,z)*2)/2}
 // Continuous road verges use the same triangular interpolation for physics and geometry.
 const ROAD_HALF=2.8,VERGE=12;
 function roadCell(x,z,step){return pathDistance(x+step/2,z+step/2)<VERGE+step*.72&&!campusAt(x+step/2,z+step/2)}
@@ -95,7 +95,7 @@ function bridgeGeometry(b){
 for(const b of bridges)bridgeGeometry(b);
 // Vector buffer union, then tessellation: exactly one tarmac layer.
 const roadUnion=buildRoadUnion(roads,ROAD_HALF,chunkSize);
-function roadMesh(cx,cz,step){return roadUnion.mesh(cx,cz).map(t=>({vertices:t.map(([x,z])=>[x,(roadProfile(x,z)?.y??elevation(x,z))+.13,z]),color:[.36,.37,.36]}))}
+function roadMesh(cx,cz,step){return roadUnion.mesh(cx,cz).filter(t=>!quayGrade||!t.some(([x,z])=>quayAt(x,z))&&!quayAt(t.reduce((v,p)=>v+p[0],0)/3,t.reduce((v,p)=>v+p[1],0)/3)).map(t=>({vertices:t.map(([x,z])=>[x,(roadProfile(x,z)?.y??elevation(x,z))+.13,z]),color:[.36,.37,.36]}))}
 export function terrainKind(x,z){if(quayAt(x,z))return 'town';if(harbourPadAt(x,z))return 'town';if(shelterPadAt(x,z))return 'town';if(stationAt(x,z))return 'town';if(campusAt(x,z))return 'town';if(water(x,z))return 'water';return ({2:'sand',3:'wood',4:'moor',5:'town',6:'field',7:'wetland'})[cls(x,z)]||'land'}
 export function inCave(){return false}export function inHouse(x,z){return campusAt(x,z)&&Math.abs(x-campus.x)<14&&Math.abs(z-campus.z)<10}
 export function daylight(hour){return Math.max(0,Math.min(1,(Math.sin((hour-6)*Math.PI/12)+.12)/.5))}
@@ -218,13 +218,15 @@ busStopSign(x-3.77,y+4.41,z+.90);
 B(0,3.94,1.78,Math.min(5.2,Math.max(1.6,label.length*.25)),.36,.08,[.12,.18,.19]);signText(label,x,y+3.94,z+1.83,Math.min(5,Math.max(1.4,label.length*.23)),.25,1,[.95,.95,.87]);
 }
 // Stops occupy verified dry terrain cells; missing settlement anchors remain unavailable.
+export const bidefordQuay=[];
+buildBidefordQuay();
 export const busStops=[{label:'Barnstaple',x:busBoard.x,z:busBoard.z,arrivalX:busStation.x,arrivalZ:busStation.z-3}];
-for(const label of new Set(busRoutes.flatMap(r=>r.stops))){const t=towns.find(t=>t.label===label);if(!t)continue;let best=null;for(let radius=0;radius<=100;radius+=4){for(let i=0;i<(radius?32:1);i++){const a=i*Math.PI/16,x=Math.floor((t.x+radius*Math.cos(a))/4)*4+2,z=Math.floor((t.z+radius*Math.sin(a))/4)*4+2,y=surface(x,z);if(!canMove(x,z)||water(x,z)||approachAt(x,z))continue; if(![[0,0],[4,0],[-4,0],[0,4],[0,-4],[0,2],[-4,-4],[4,-4],[-4,4],[4,4]].every(([dx,dz])=>canMove(x+dx,z+dz)&&Math.abs(surface(x+dx,z+dz)-y)<=.5))continue;best={label,x,z,arrivalX:x,arrivalZ:z+2};break}if(best)break}if(!best)continue;const {x,z}=best,y=surface(x,z);shelterPads.push({x,z,y});busStops.push(best);stopShelter(x,y,z,label);}
+for(const label of new Set(busRoutes.flatMap(r=>r.stops))){if(label==='Bideford'&&quayGrade){const q=quayGrade,x=q.x-6,z=(q.zMin+q.zMax)/2-10;busStops.push({label,x,z,arrivalX:x,arrivalZ:z+2.5});stopShelter(x,q.y,z,label);continue}const t=towns.find(t=>t.label===label);if(!t)continue;let best=null;for(let radius=0;radius<=100;radius+=4){for(let i=0;i<(radius?32:1);i++){const a=i*Math.PI/16,x=Math.floor((t.x+radius*Math.cos(a))/4)*4+2,z=Math.floor((t.z+radius*Math.sin(a))/4)*4+2,y=surface(x,z);if(!canMove(x,z)||water(x,z)||approachAt(x,z))continue; if(![[0,0],[4,0],[-4,0],[0,4],[0,-4],[0,2],[-4,-4],[4,-4],[-4,4],[4,4]].every(([dx,dz])=>canMove(x+dx,z+dz)&&Math.abs(surface(x+dx,z+dz)-y)<=.5))continue;best={label,x,z,arrivalX:x,arrivalZ:z+2};break}if(best)break}if(!best)continue;const {x,z}=best,y=surface(x,z);shelterPads.push({x,z,y});busStops.push(best);stopShelter(x,y,z,label);}
 export function nearBusStop(x,z){return busStops.find(s=>Math.hypot(x-s.x,z-s.z)<4)}
 
 // Place the first assignment beside a reachable Bideford arrival point.
 const crossingSite=sites.find(s=>s.id==='ruins'),bidefordStop=busStops.find(s=>s.label==='Bideford');
-if(bidefordStop){let found=null;for(let radius=10;radius<=60&&!found;radius+=2){for(let i=0;i<32;i++){const a=Math.PI/2+i*Math.PI/16,x=bidefordStop.x+Math.cos(a)*radius,z=bidefordStop.z+Math.sin(a)*radius,y=surface(x,z);if(![[0,0],[2,0],[-2,0],[0,2],[0,-2]].every(([dx,dz])=>canMove(x+dx,z+dz)&&Math.abs(surface(x+dx,z+dz)-y)<=.5))continue;found={x,z};break}}if(found){Object.assign(crossingSite,found);Object.assign(interactions.find(s=>s.id==='ruins'),{x:found.x+2,z:found.z+2});}}
+if(quayGrade){const q=quayGrade,found={x:q.x-6,z:(q.zMin+q.zMax)/2+10};Object.assign(crossingSite,found);Object.assign(interactions.find(s=>s.id==='ruins'),{x:found.x,z:found.z+2});}else if(bidefordStop){let found=null;for(let radius=10;radius<=60&&!found;radius+=2){for(let i=0;i<32;i++){const a=Math.PI/2+i*Math.PI/16,x=bidefordStop.x+Math.cos(a)*radius,z=bidefordStop.z+Math.sin(a)*radius,y=surface(x,z);if(![[0,0],[2,0],[-2,0],[0,2],[0,-2]].every(([dx,dz])=>canMove(x+dx,z+dz)&&Math.abs(surface(x+dx,z+dz)-y)<=.5))continue;found={x,z};break}}if(found){Object.assign(crossingSite,found);Object.assign(interactions.find(s=>s.id==='ruins'),{x:found.x+2,z:found.z+2});}}
 missionTerminal(crossingSite,'THE CROSSING');
 
 // Regional assignments: locate traversable ground near the real settlement anchors.
@@ -257,7 +259,7 @@ export const practiceVenues=[],practiceMachines=[];
 for(const v of [{id:'sunspot',name:'Sunspot Amusements',town:'Ilfracombe',e:251902,n:147778,color:[.83,.25,.20],track:2},{id:'carousel',name:'Carousel Arcade',town:'Westward Ho!',e:243308,n:129367,color:[.24,.55,.76],track:1},{id:'croydepark',name:'Croyde Holiday Park Arcade',town:'Croyde',track:3,color:[.34,.65,.37]}]){const anchor=v.e?gridToWorld(v.e,v.n):towns.find(t=>t.label===v.town);if(!anchor)continue;let best=null;for(let r=0;r<=100&&!best;r+=4){for(let j=0;j<(r?32:1);j++){const a=j*Math.PI/16,x=Math.floor((anchor.x+r*Math.cos(a))/4)*4+2,z=Math.floor((anchor.z+r*Math.sin(a))/4)*4+2,y=surface(x,z);if(![[-9,-5],[9,-5],[-9,5],[9,5],[0,0],[0,8],[-6,0],[6,0]].every(([dx,dz])=>canMove(x+dx,z+dz)&&!water(x+dx,z+dz)&&Math.abs(surface(x+dx,z+dz)-y)<=.5))continue;best={x,z,y};break}}if(!best)continue;const {x,z,y}=best;practiceVenues.push({...v,...best});const B=(dx,dy,dz,w,h,d,col,solid=false)=>block(x+dx,y+dy,z+dz,w,h,d,col,solid);const wall=[.66,.64,.55],trim=[.12,.20,.23];B(0,.06,0,18,.12,10,[.42,.44,.42]);B(0,2.5,-5,18,5,.4,wall,true);for(const side of [-1,1]){B(side*9,2.5,0,.4,5,10,wall,true);B(side*6,2.5,5,6,5,.4,wall,true);B(side*6,2.4,5.23,4.8,2.3,.08,[.15,.34,.40])}B(0,5.1,0,18.6,.35,10.6,trim);B(0,4.1,5,6,1.8,.4,wall);B(0,4.65,5.28,16,1.1,.18,v.color);signText(v.name.toUpperCase(),x,y+4.65,z+5.39,15,.7,1,[1,.94,.78]);B(0,3.5,5.3,6,.3,.9,trim);for(const [i,a] of assignments.filter(a=>a.track===v.track).entries()){const s={id:a.id,x:x+(i-2)*3.15,z:z-2.7,baseY:y+.12,color:v.color};missionTerminal(s,a.title.toUpperCase(),false,.67);practiceMachines.push({...s,venue:v.name,number:a.number})}}
 export function nearbyPractice(x,z){return practiceMachines.filter(s=>Math.hypot(x-s.x,z-s.z)<2.1).sort((a,b)=>Math.hypot(x-a.x,z-a.z)-Math.hypot(x-b.x,z-b.z))[0]}
 
-export const bidefordQuay=[];
+
 function buildBidefordQuay(){
  // One engineered straight embankment, aligned to the median existing west-bank edge.
  const edges=[];
@@ -268,10 +270,10 @@ function buildBidefordQuay(){
  quayGrade={x,y,zMin,zMax};
  const stone=[.51,.49,.43],coping=[.68,.65,.56],dark=[.19,.23,.25],glass=[.16,.30,.35];
  bidefordQuay.push(...rows);
- block(x-1,y/2,mid,2,y,len,stone);blocks[blocks.length-1].material=1;
+ block(x-1,(y-.13)/2,mid,2,y-.13,len,stone);blocks[blocks.length-1].material=1;
  block(x-6,y-.06,mid,12,.12,len,coping);blocks[blocks.length-1].material=8;
- block(x-.22,y+.10,mid,.44,.20,len,coping);
- block(x-.22,y+.30,mid,.18,.40,len,dark,true);
+ block(x-.22,y+.12,mid,.44,.20,len,coping);
+ block(x-.22,y+.34,mid,.18,.24,len,dark,true);
  for(let z=zMin+4;z<zMax;z+=12){block(x-.85,y+.38,z,.28,.76,.28,dark,true);block(x-.85,y+.76,z,.46,.14,.46,dark);}
  // Continuous Georgian/Victorian-inspired quay frontage, with shared party walls.
  const fronts=[
@@ -336,7 +338,7 @@ function buildBidefordQuay(){
  }
  for(const [fraction,len,col,work] of [[.18,9,[.75,.20,.13],true],[.48,12,[.82,.28,.14],true],[.78,7,[.20,.43,.59],false]]){const p=rows[Math.floor((rows.length-1)*fraction)];boat(p,len,col,work)}
 }
-buildBidefordQuay();
+
 
 // Ilfracombe: stylised present-day harbour, informed by the historic plan.
 // Coordinates of Verity from the OS grid reference SS5260 4786.
