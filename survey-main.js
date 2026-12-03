@@ -1,14 +1,14 @@
-import {assignments} from './assignments.js?v=305';
+import {assignments} from './assignments.js?v=306';
 import {extraArcade} from './extra-arcade.js?v=303';
 import {stemSystem} from './stem-system.js?v=304';
 import {crossingGame} from './bideford-crossing.js?v=301';
-import {survival,foodGeometry,nearbyFood} from './survival.js?v=305';
+import {survival,foodGeometry,nearbyFood} from './survival.js?v=306';
 import {journeyMinutes,clockText,drawJourney} from './bus-journey.js?v=283';
 import {bindBusBoard} from './bus-routes.js?v=283';
 import {moveBody,initBody} from './movement.js?v=267';
-import {blocks,spawn,campus,canMove,nearby,zone,sites,interactions,collect,surface,inCave,inHouse,locationName,sector,campusPoints,travelDestination,bridgeMove,busStation,busBoard,busStops,nearBusStop} from './survey-world.js?v=305';
-import {makeMap,resetExploration} from './survey-map.js?v=305';
-import {renderer} from './survey-renderer.js?v=305';import {DemoAudio} from './audio.js?v=283';
+import {blocks,spawn,campus,canMove,nearby,zone,sites,interactions,collect,surface,inCave,inHouse,locationName,sector,campusPoints,travelDestination,bridgeMove,busStation,busBoard,busStops,nearBusStop} from './survey-world.js?v=306';
+import {makeMap,resetExploration} from './survey-map.js?v=306';
+import {renderer} from './survey-renderer.js?v=306';import {DemoAudio} from './audio.js?v=283';
 const $=id=>document.getElementById(id),canvas=$('view'),menu=$('menu'),audio=new DemoAudio(),keys=new Set(),events=new EventTarget();
 const life=survival();const recovered=new Set();const stems=stemSystem(recovered);const wall={x:campus.x,z:campus.z+7};const nearWall=()=>Math.abs(camera.x-wall.x)<9&&Math.abs(camera.z-wall.z)<2.5;let stemRequest=0,stemSession=false;function stopStems(){stemRequest++;stemSession=false;stems.stop()}async function toggleStems(){if(stemSession){stopStems();audio.start().catch(()=>{});life.say('Stem playback stopped');return}if(!recovered.size){life.say('Recover a stem before playback');return}const id=++stemRequest;stemSession=true;audio.pause();life.say('Loading recovered audio…');try{const ok=await stems.play();if(id!==stemRequest)return;if(ok)life.say('Playing '+recovered.size+' recovered stem(s)');else{stemSession=false;audio.start().catch(()=>{})}}catch(e){if(id!==stemRequest)return;stemSession=false;life.say('Audio unavailable: '+e.message);audio.start().catch(()=>{})}}let pending=null,activeAssignment=null;const briefing=$('missionBriefing'),completion=$('missionComplete');const nextAssignment=()=>assignments[recovered.size]||null;const missionSite=()=>sites.find(s=>s.id===nextAssignment()?.id);
 function resumeWorld(){playing=true;arrivalFreeLook=true;menu.hidden=true;keys.clear();jumpQueued=false;audio.start().catch(()=>{});canvas.focus();try{canvas.requestPointerLock?.()?.catch?.(()=>{})}catch{}}
