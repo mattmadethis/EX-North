@@ -1,6 +1,6 @@
 import {assignments} from './assignments.js?v=306';
 import {extraArcade} from './extra-arcade.js?v=303';
-import {stemSystem} from './stem-system.js?v=304';
+import {stemSystem} from './stem-system.js?v=308';
 import {crossingGame} from './bideford-crossing.js?v=301';
 import {survival,foodGeometry,nearbyFood} from './survival.js?v=306';
 import {journeyMinutes,clockText,drawJourney} from './bus-journey.js?v=283';
