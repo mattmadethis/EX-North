@@ -1,4 +1,4 @@
-import {busRoutes} from './bus-routes.js?v=283';
+import {busRoutes} from './bus-routes.js?v=313';
 export function journeyMinutes(origin,destination,route,stops){
  const chain=['Barnstaple',...(busRoutes.find(r=>r.number===route)?.stops||[])],i=chain.indexOf(origin),j=chain.indexOf(destination);
  const names=i>=0&&j>=0?chain.slice(Math.min(i,j),Math.max(i,j)+1):[origin,destination];
