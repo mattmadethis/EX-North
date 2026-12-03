@@ -11,6 +11,6 @@ export function stemSystem(recovered){
  function playing(){return !!started&&progress()<1}
  function setVolume(v){volume=v;if(master)master.gain.value=v}
  function warm(){for(const n of names.filter(n=>recovered.has(n)))load(n).catch(()=>{})}
- function geometry(x,y,z){const out=[],B=(dx,dy,w,h,col,d=.06)=>out.push({x:x+dx,y:y+dy,z,w,h,d,color:col});B(0,2.75,22,4.35,[.075,.13,.14],.18);for(let i=0;i<5;i++){const name=names[i],has=recovered.has(name),yy=4.23-i*.69;B(0,yy,21.5,.59,has?[.12,.22,.21]:[.12,.16,.17]);B(-10.15,yy,.35,.37,has?colors[i]:[.32,.35,.34],.13);const p=peaks.get(name);if(has&&p){for(let j=0;j<p.length;j++)B(-9.7+j*.205,yy,.15,.045+Math.min(1,p[j])*.48,colors[i],.14)}else{B(0,yy,19.3,.018,has?colors[i]:[.26,.32,.31],.13)}}if(playing())B(-9.7+19.5*progress(),2.85,.045,3.35,[1,.94,.77],.19);return out}
+ function geometry(x,y,z){const out=[],B=(dx,dy,w,h,col,d=.06,front=0)=>out.push({x:x+dx,y:y+dy,z:z-front,w,h,d,color:col});B(0,3.75,23,6.2,[.075,.13,.14],.18);for(let i=0;i<5;i++){const name=names[i],has=recovered.has(name),yy=6.05-i*1.14;B(0,yy,22.5,.99,has?[.12,.22,.21]:[.12,.16,.17],.06,.14);B(-10.6,yy,.48,.66,has?colors[i]:[.32,.35,.34],.09,.24);const p=peaks.get(name);if(has&&p){for(let j=0;j<p.length;j++)B(-9.95+j*.214,yy,.16,.08+Math.min(1,p[j])*.86,colors[i],.07,.25)}else{B(0,yy,20.2,has?.055:.025,has?colors[i]:[.26,.32,.31],.07,.25)}}if(playing())B(-9.95+20.33*progress(),3.77,.06,5.55,[1,.94,.77],.07,.36);return out}
  return {play,stop,playing,progress,setVolume,warm,geometry,get count(){return recovered.size}};
 }
