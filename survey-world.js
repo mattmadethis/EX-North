@@ -24,7 +24,7 @@ function collegeRoundabout(lines){
 }
 export const bounds=4096,chunkSize=128,blocks=[],solids=[],houses=[],bridges=[],towns=data.towns,roads=[],coast=data.coast;
 // Additional settlement anchors from OS Open Names (British National Grid).
-for(const [label,e,n] of [['Bratton Fleming',264245,137618],['Blackmoor Gate',264652,143161]])if(!towns.some(t=>t.label===label))towns.push({label,...gridToWorld(e,n)});
+for(const [label,e,n] of [['Georgeham',246480,139820],['Bratton Fleming',264245,137618],['Blackmoor Gate',264652,143161]])if(!towns.some(t=>t.label===label))towns.push({label,...gridToWorld(e,n)});
 export const campus={x:706,z:1044,w:48,d:40,label:'North Devon College'};
 export const busStation={x:794,z:918,y:1.5,label:'Barnstaple Bus Station'};
 export const busBoard={x:busStation.x,z:busStation.z-6,label:'Bus departures'};
@@ -162,7 +162,7 @@ B(0,3.85,-14.25,8,.9,.18,[.18,.30,.34]);signText('NORTH DEVON COLLEGE',cx,y+3.85
 B(0,.055,0,27,.04,19,[.57,.59,.55]);blocks[blocks.length-1].material=9;B(0,.085,-4,3,.025,10,[.34,.42,.42]);
 B(-8,.6,-1,4.6,1.2,1.15,trim,true);B(-8,1.24,-1,4.9,.12,1.4,[.72,.66,.48]);B(-8,1.65,-1,.95,.65,.22,frame);B(-8,1.65,-1.13,.78,.48,.035,[.35,.76,.70]);
 B(-8,2.7,1.1,5,1.15,.18,[.20,.31,.34]);signText('INFORMATION',cx-8,y+2.7,cz+.99,3.8,.48,-1,[.94,.86,.60]);
-B(0,7.35,9.48,23,.75,.18,[.12,.22,.23]);signText('STEM RECOVERY / SOUNDTRACK',cx,y+7.35,cz+9.36,19,.54,-1,[.94,.86,.60]);
+B(0,7.35,9.48,23,.75,.18,[.12,.22,.23]);signText('TRACK 01 / SOUNDTRACK',cx,y+7.35,cz+9.36,19,.54,-1,[.94,.86,.60]);
 B(0,8.06,0,3,.08,1.2,[.93,.91,.72]);
 for(const p of campusPoints.filter(p=>p.id!=='mission')){block(p.x,y+.45,p.z,1.4,.9,1.4,p.id==='exhibition'?[.36,.76,.92]:[.85,.65,.26]);block(p.x,y+1.1,p.z,.6,.4,.6,[.95,.93,.76])}
 // Open-front bus station with three sheltered bays, benches and departure terminal.
