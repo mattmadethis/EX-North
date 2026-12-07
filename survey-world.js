@@ -371,7 +371,104 @@ function buildIlfracombeLandmark(){
  // A surfaced pedestrian link joins the arcade frontage to the foyer.
  const pathStart=Math.min(arcade.x,x),pathEnd=Math.max(arcade.x,x);block((pathStart+pathEnd)/2,y+.04,(arcade.z+z)/2,pathEnd-pathStart,.08,5,paving);
 }
+// ICE SCREAM: a parked, side-serving British seaside van. All dimensions
+// use the same local grade as the theatre and the relocated bus shelter.
+export const iceScreamStops=[];
 buildIlfracombeLandmark();
+function buildIceScream(){
+ const shelter=shelterAnchors.find(s=>s.label==='Ilfracombe');
+ const arcade=practiceVenues.find(v=>v.id==='sunspot');
+ if(!shelter||!arcade||!landmarkGrade)return;
+ const y=shelter.y;
+ // Long axis east-west, serving side towards the open arcade forecourt.
+ // Pick a clear footprint and hatch approach beside the rear of the shelter.
+ const candidates=[[8,-3.3],[9,-4.3],[10,0],[9,3],[12,-2]];
+ let pos=null;
+ for(const [dx,dz] of candidates){
+  const x=shelter.x+dx,z=shelter.z+dz;
+  if([[-3.6,-1.55],[-3.6,1.55],[3.6,-1.55],[3.6,1.55],[0,0],[-2.5,0],[2.5,0],[0,3]].every(([a,b])=>landmarkAt(x+a,z+b)&&canMove(x+a,z+b))){pos={x,z};break}
+ }
+ if(!pos)return;
+ const {x,z}=pos;
+ const cream=[.96,.91,.77],pink=[.88,.44,.52],rose=[.64,.19,.31],rubber=[.065,.07,.075],chrome=[.69,.73,.72],glass=[.19,.32,.37],dark=[.09,.10,.12],light=[.98,.91,.66];
+ const B=(a,b,c,w,h,d,col,solid=false)=>block(x+a,y+b,z+c,w,h,d,col,solid);
+ // Body is intentionally raised off the road, with round, mesh-based tyres.
+ function wheel(a,c){
+  const R=.62,r=.31,N=16,cy=.62;
+  const face=(rr,t,zz)=>[x+a+rr*Math.cos(t),y+cy+rr*Math.sin(t),z+c+zz];
+  const emit=(p,q,r,col)=>blocks.push({x:(p[0]+q[0]+r[0])/3,z:(p[2]+q[2]+r[2])/3,vertices:[p,q,r],color:col});
+  for(let i=0;i<N;i++){
+   const t=i*2*Math.PI/N,u=(i+1)*2*Math.PI/N;
+   const p=face(R,t,-.24),q=face(R,u,-.24),v=face(R,u,.24),s=face(R,t,.24);
+   emit(p,q,v,rubber);emit(p,v,s,rubber);
+   for(const side of [-1,1]){
+    const zz=side*.24,pa=face(R,t,zz),pb=face(R,u,zz),pc=face(r,u,zz),pd=face(r,t,zz);
+    emit(pa,pb,pc,rubber);emit(pa,pc,pd,rubber);
+    emit(face(0,0,zz+side*.012),face(r,t,zz+side*.012),face(r,u,zz+side*.012),chrome);
+   }
+  }
+ }
+ for(const a of [-2.18,2.28])for(const c of [-1.28,1.28])wheel(a,c);
+ B(0,.88,0,6.6,.30,2.35,dark,true);
+ // The front cab is distinct from the tall rectangular conversion.
+ B(-2.25,1.18,0,2.42,.76,2.48,pink);
+ B(-2.86,1.70,0,1.27,.42,2.48,cream);
+ B(-1.92,2.30,0,1.75,1.58,2.42,cream);
+ B(-2.81,2.45,0,.045,.92,2.09,glass);
+ B(-2.84,2.45,0,.06,.93,.075,blackFallback());
+ for(const side of [-1,1]){
+  B(-1.95,2.42,side*1.225,1.12,.83,.045,glass);
+  B(-1.17,1.56,side*1.27,.32,.07,.08,chrome);
+  B(-2.71,2.17,side*1.43,.28,.39,.14,dark);
+ }
+ // High-top service conversion, cream upper body and pink skirt.
+ B(.92,1.30,0,4.56,.98,2.53,pink);
+ B(.92,2.42,-.98,4.56,1.30,.55,cream);
+ B(.92,2.42,0,4.56,1.30,1.42,[.28,.25,.25]);
+ B(.92,3.23,0,4.62,.35,2.57,cream);
+ B(.92,3.45,0,4.36,.16,2.39,cream);
+ B(3.21,2.39,0,.10,1.42,2.50,cream);
+ // Recessed dark serving hatch, framed by cream pillars and a chrome counter.
+ for(const a of [-1.13,2.96])B(a,2.41,1.20,.42,1.28,.22,cream);
+ B(.91,2.44,.76,3.62,1.15,.07,dark);
+ B(.91,1.83,1.36,3.70,.12,.42,chrome);
+ B(.91,3.02,1.32,3.76,.13,.18,rose);
+ B(.91,3.22,1.62,3.84,.12,.75,cream);
+ // Striped awning fascia, menu boards and visible soft-serve equipment.
+ for(let j=0;j<10;j++)B(-.80+j*.38,3.15,1.99,.19,.22,.055,pink);
+ for(const a of [-.62,2.38]){
+  B(a,2.42,1.34,.34,.70,.055,cream);
+  for(let j=0;j<3;j++)B(a,2.62-j*.16,1.38,.23,.035,.025,rose);
+ }
+ B(1.69,2.16,.87,.53,.62,.35,chrome);
+ for(const a of [1.53,1.82])B(a,2.11,1.08,.075,.25,.10,dark);
+ for(let j=0;j<3;j++)B(-.42+j*.29,2.00,1.05,.19,.26,.17,[.92,.77+j*.045,.55]);
+ // Bumpers, registration plates, lights and trim.
+ B(-3.53,.77,0,.19,.22,2.58,chrome);B(3.29,.77,0,.19,.22,2.58,chrome);
+ B(-3.51,1.38,0,.055,.32,1.03,dark);
+ for(let j=0;j<5;j++)B(-3.55,1.38,-.40+j*.20,.035,.23,.055,chrome);
+ for(const side of [-1,1]){
+  B(-3.53,1.48,side*.94,.075,.39,.41,light);
+  B(3.29,1.40,side*1.02,.075,.41,.24,rose);
+  B(.92,1.77,side*1.28,4.50,.085,.045,rose);
+ }
+ B(-3.65,.98,0,.04,.19,.64,cream);B(3.40,.98,0,.04,.19,.64,[.93,.71,.16]);
+ // Large readable lettering on side and rear. The roof carries an original
+ // stepped soft-serve cone silhouette, rather than a generic cube.
+ signText('ICE SCREAM',x+.91,y+3.24,z+1.30,3.60,.33,1,rose);
+ signText('ICE SCREAM',x+.92,y+2.48,z-1.27,3.85,.48,-1,rose);
+ const cone=[.73,.48,.25];
+ B(1.22,3.61,0,.76,.13,.76,rose);
+ for(let j=0;j<6;j++){const width=.28+j*.105;B(1.22,3.78+j*.17,0,width,.17,width,cone)}
+ for(let j=0;j<5;j++){const widths=[.99,.91,.70,.47,.25];B(1.22-.06*j,4.78+j*.18,0,widths[j],.18,widths[j],[.99,.95,.87]);}
+ B(.98,5.65,0,.17,.18,.17,pink);
+ // Separate interaction point in front of the hatch; the vehicle itself
+ // is solid, so players cannot step through the counter.
+ solids.push({x,z,w:6.8,d:2.65});
+ iceScreamStops.push({x:x+.91,z:z+2.05,baseY:y,label:'Ice Scream — ice cream van',kind:'ice-scream'});
+ function blackFallback(){return dark}
+}
+buildIceScream();
 
 
 function buildBidefordQuay(){

@@ -1,13 +1,14 @@
-import {campus,busStops,busStation,terrainKind,canMove,surface,pathDistance,solids,sites} from './survey-world.js?v=327';
+import {campus,busStops,busStation,terrainKind,canMove,surface,pathDistance,solids,sites,iceScreamStops} from './survey-world.js?v=354';
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 export const foodPoints=[{x:campus.x+12.8,z:campus.z-3,face:'west',label:'College vending machine'}];
 for(const s of busStops){if(s.label==='Barnstaple'){foodPoints.push({x:busStation.x-8,z:busStation.z-6.8,label:'Bus station vending machine'});continue}foodPoints.push({x:s.x+2.1,z:s.z-2.42,baseY:surface(s.x,s.z),label:s.label+' vending machine'});}
-for(const f of foodPoints)solids.push({x:f.x,z:f.z,w:f.face==='west'?1.8:2.1,d:f.face==='west'?2.1:1.8});
+foodPoints.push(...iceScreamStops);
+for(const f of foodPoints.filter(f=>f.kind!=='ice-scream'))solids.push({x:f.x,z:f.z,w:f.face==='west'?1.8:2.1,d:f.face==='west'?2.1:1.8});
 export const nearbyFood=p=>foodPoints.find(f=>dist(p,f)<3);
 const safe=p=>Math.abs(p.x-campus.x)<26&&Math.abs(p.z-campus.z)<22||busStops.some(s=>dist(p,s)<9)||foodPoints.some(s=>dist(p,s)<5);
 const goatZone=p=>sites.some(s=>s.id==='valley'&&dist(s,p)<180);
 const rural=p=>['field','land','moor','wood','wetland'].includes(terrainKind(p.x,p.z));
-export function foodGeometry(){return foodPoints.flatMap(f=>{const y=f.baseY??surface(f.x,f.z),out=[],west=f.face==='west';function box(u,v,h,w,ht,d,color){u*=2;v*=2;h*=2;w*=2;ht*=2;d*=2;out.push({x:f.x+(west?-v:u),z:f.z+(west?u:v),y:y+h,w:west?d:w,h:ht,d:west?w:d,color})}
+export function foodGeometry(){return foodPoints.filter(f=>f.kind!=='ice-scream').flatMap(f=>{const y=f.baseY??surface(f.x,f.z),out=[],west=f.face==='west';function box(u,v,h,w,ht,d,color){u*=2;v*=2;h*=2;w*=2;ht*=2;d*=2;out.push({x:f.x+(west?-v:u),z:f.z+(west?u:v),y:y+h,w:west?d:w,h:ht,d:west?w:d,color})}
 const shell=[.19,.34,.28],edge=[.10,.16,.14],glass=[.15,.25,.29];box(0,0,.98,1.05,1.96,.9,shell);box(0,.455,1.7,.94,.36,.025,edge);box(0,.472,1.7,.7,.10,.018,[.92,.94,.80]);box(-.13,.46,1.13,.67,1.0,.025,glass);for(let row=0;row<3;row++){const h=.82+row*.30;box(-.13,.478,h-.11,.64,.035,.025,[.48,.49,.43]);for(let col=0;col<4;col++){const colors=[[.88,.22,.12],[.93,.72,.19],[.19,.57,.77],[.35,.72,.36]];box(-.37+col*.16,.49,h,.105,.17,.03,colors[(row+col)%4]);box(-.37+col*.16,.508,h+.065,.10,.027,.01,[.91,.91,.83])}}
 box(.32,.466,1.25,.16,.18,.035,[.06,.09,.08]);box(.32,.49,1.25,.11,.08,.015,[.54,.87,.50]);for(let i=0;i<3;i++)for(let j=0;j<2;j++)box(.28+j*.075,.49,1.07-i*.075,.045,.045,.018,[.67,.68,.64]);box(.32,.49,.78,.13,.04,.025,[.08,.09,.08]);box(0,.46,.35,.68,.29,.04,edge);box(0,.49,.35,.56,.17,.025,[.04,.06,.05]);return out})}
 export function survival(){let sheep=[],energy=100,cooldown=0,spawnClock=0,grace=3,notice='',noticeTime=0;function reset(){sheep=[];energy=100;cooldown=0;grace=3;notice='';noticeTime=0;spawnClock=0}
