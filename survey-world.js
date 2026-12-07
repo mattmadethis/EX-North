@@ -229,7 +229,7 @@ export function nearBusStop(x,z){return busStops.find(s=>Math.hypot(x-s.x,z-s.z)
 
 // Place the first assignment beside a reachable Bideford arrival point.
 const crossingSite=sites.find(s=>s.id==='ruins'),bidefordStop=busStops.find(s=>s.label==='Bideford');
-if(quayGrade){const q=quayGrade,found={x:q.x-15.1,z:1820.5,rotation:-1,baseY:q.y};Object.assign(crossingSite,found);Object.assign(interactions.find(s=>s.id==='ruins'),{x:found.x+2,z:found.z});}else if(bidefordStop){let found=null;for(let radius=10;radius<=60&&!found;radius+=2){for(let i=0;i<32;i++){const a=Math.PI/2+i*Math.PI/16,x=bidefordStop.x+Math.cos(a)*radius,z=bidefordStop.z+Math.sin(a)*radius,y=surface(x,z);if(![[0,0],[2,0],[-2,0],[0,2],[0,-2]].every(([dx,dz])=>canMove(x+dx,z+dz)&&Math.abs(surface(x+dx,z+dz)-y)<=.5))continue;found={x,z};break}}if(found){Object.assign(crossingSite,found);Object.assign(interactions.find(s=>s.id==='ruins'),{x:found.x+2,z:found.z+2});}}
+if(quayGrade){const q=quayGrade,found={x:q.x-15.1,z:1820.5,rotation:-1,baseY:q.y+.015};Object.assign(crossingSite,found);Object.assign(interactions.find(s=>s.id==='ruins'),{x:found.x+2,z:found.z});}else if(bidefordStop){let found=null;for(let radius=10;radius<=60&&!found;radius+=2){for(let i=0;i<32;i++){const a=Math.PI/2+i*Math.PI/16,x=bidefordStop.x+Math.cos(a)*radius,z=bidefordStop.z+Math.sin(a)*radius,y=surface(x,z);if(![[0,0],[2,0],[-2,0],[0,2],[0,-2]].every(([dx,dz])=>canMove(x+dx,z+dz)&&Math.abs(surface(x+dx,z+dz)-y)<=.5))continue;found={x,z};break}}if(found){Object.assign(crossingSite,found);Object.assign(interactions.find(s=>s.id==='ruins'),{x:found.x+2,z:found.z+2});}}
 missionTerminal(crossingSite,'THE CROSSING',false,quayGrade ? .75 : 1);
 
 // Regional assignments: locate traversable ground near the real settlement anchors.
@@ -304,14 +304,19 @@ function buildBidefordQuay(){
  const [width,floors,col,style,shop]=fronts[i],z=start+width/2,h=2.55+(floors-1)*2.05,base=y,back=face-depth,top=base+h;
  start+=width;
  // Deep foundation prevents gaps on the sloping hillside behind the terrace.
- block(face-depth/2,(base-4)/2,z,depth,base+4,width,col);
+ block(face-depth/2,(base-4)/2,z,depth,base+4,width,i===7?[.085,.085,.10]:col);
  if(i===7){
   // Recessed arcade occupies the ground floor between its neighbours.
   const opening=4.0,recess=4.0;
   block(face-depth/2,base+(h+4.0)/2,z,depth,h-4.0,width,col);
   block(face-(depth+recess)/2,base+2,z,depth-recess,4,width,col,true);
   for(const side of [-1,1])block(face-recess/2,base+2,z+side*(width+opening)/4,recess,4,(width-opening)/2,col,true);
-  block(face-recess/2,base-.06,z,recess+.7,.12,width,[.42,.44,.42]);
+  // Only bridge the gap between facade and quay, without overlapping either floor.
+  block((face+x-12)/2,base-.06,z,x-12-face,.12,opening,[.085,.085,.10]);
+  // Matte charcoal interior linings, kept clear of the collision geometry.
+  block(face-recess+.035,base+2,z,.07,3.98,opening,[.035,.04,.055]);
+  for(const side of [-1,1])block(face-recess/2,base+2,z+side*(opening/2-.035),recess,3.98,.07,[.045,.05,.065]);
+  block(face-recess/2,base+3.96,z,recess,.08,opening-.14,[.025,.03,.04]);
  }else{block(face-depth/2,base+h/2,z,depth,h,width,col,true);if(style==='brick')blocks[blocks.length-1].material=1;}
  const F=(dz,dy,w,ht,dep,k,off=.04)=>block(face+off,base+dy,z+dz,dep,ht,w,k);
  F(0,h-.12,width,.18,.24,cream,.10);
