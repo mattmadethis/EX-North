@@ -229,8 +229,8 @@ export function nearBusStop(x,z){return busStops.find(s=>Math.hypot(x-s.x,z-s.z)
 
 // Place the first assignment beside a reachable Bideford arrival point.
 const crossingSite=sites.find(s=>s.id==='ruins'),bidefordStop=busStops.find(s=>s.label==='Bideford');
-if(quayGrade){const q=quayGrade,found={x:q.x-6,z:1810,rotation:1};Object.assign(crossingSite,found);Object.assign(interactions.find(s=>s.id==='ruins'),{x:found.x,z:found.z+2});}else if(bidefordStop){let found=null;for(let radius=10;radius<=60&&!found;radius+=2){for(let i=0;i<32;i++){const a=Math.PI/2+i*Math.PI/16,x=bidefordStop.x+Math.cos(a)*radius,z=bidefordStop.z+Math.sin(a)*radius,y=surface(x,z);if(![[0,0],[2,0],[-2,0],[0,2],[0,-2]].every(([dx,dz])=>canMove(x+dx,z+dz)&&Math.abs(surface(x+dx,z+dz)-y)<=.5))continue;found={x,z};break}}if(found){Object.assign(crossingSite,found);Object.assign(interactions.find(s=>s.id==='ruins'),{x:found.x+2,z:found.z+2});}}
-missionTerminal(crossingSite,'THE CROSSING');
+if(quayGrade){const q=quayGrade,found={x:q.x-10.45,z:1785,rotation:-1};Object.assign(crossingSite,found);Object.assign(interactions.find(s=>s.id==='ruins'),{x:found.x+2,z:found.z});}else if(bidefordStop){let found=null;for(let radius=10;radius<=60&&!found;radius+=2){for(let i=0;i<32;i++){const a=Math.PI/2+i*Math.PI/16,x=bidefordStop.x+Math.cos(a)*radius,z=bidefordStop.z+Math.sin(a)*radius,y=surface(x,z);if(![[0,0],[2,0],[-2,0],[0,2],[0,-2]].every(([dx,dz])=>canMove(x+dx,z+dz)&&Math.abs(surface(x+dx,z+dz)-y)<=.5))continue;found={x,z};break}}if(found){Object.assign(crossingSite,found);Object.assign(interactions.find(s=>s.id==='ruins'),{x:found.x+2,z:found.z+2});}}
+missionTerminal(crossingSite,'THE CROSSING',false,quayGrade ? .75 : 1);
 
 // Regional assignments: locate traversable ground near the real settlement anchors.
 function regionalSite(id,label,anchor,offset,color,title){const t=towns.find(t=>t.label===anchor);if(!t)return null;let found=null;const ox=t.x+offset[0],oz=t.z+offset[1];for(let r=0;r<=240&&!found;r+=4){for(let i=0;i<(r?32:1);i++){const a=i*Math.PI/16,x=Math.floor((ox+r*Math.cos(a))/4)*4+2,z=Math.floor((oz+r*Math.sin(a))/4)*4+2,y=surface(x,z);if(![[0,0],[2,0],[-2,0],[0,2],[0,-2]].every(([dx,dz])=>canMove(x+dx,z+dz)&&Math.abs(surface(x+dx,z+dz)-y)<=.5))continue;found={x,z};break}}if(!found)return null;let s=sites.find(s=>s.id===id);if(s)Object.assign(s,found,{label,color});else{ s={id,label,...found,color};sites.push(s)}return s}
@@ -246,7 +246,7 @@ function missionTerminal(s,title,cave=false,scale=1){if(!s)return;const blockSta
  function pixels(cx,cy,cz,scale,side=0){const h=art.length,w=art[0].length;for(let j=0;j<h;j++)for(let i=0;i<art[j].length;i++){const col=ink[art[j][i]];if(!col)continue;const u=(i-(w-1)/2)*scale,v=((h-1)/2-j)*scale;if(side)B(cx,cy+v,cz+u,.035,scale*.96,scale*.96,col);else B(cx+u,cy+v,cz,scale*.96,scale*.96,.035,col)}}
  pixels(0,3.40,.49,.14);pixels(0,1.45,.95,.23);for(const side of [-1,1]){B(side*1.44,1.35,0,.035,1.65,1.55,theme.map(v=>v*.28));pixels(side*1.47,1.35,0,.17,side)}
  // Keep the cave shelter large enough for the cabinet and its controls.
- if(s.rotation){for(const list of [blocks.slice(blockStart),solids.slice(solidStart)])for(const b of list){const dx=b.x-x,dz=b.z-z;b.x=x-dz;b.z=z+dx;[b.w,b.d]=[b.d,b.w]}}
+ if(s.rotation){for(const list of [blocks.slice(blockStart),solids.slice(solidStart)])for(const b of list){const dx=b.x-x,dz=b.z-z;b.x=x-s.rotation*dz;b.z=z+s.rotation*dx;[b.w,b.d]=[b.d,b.w]}}
  if(cave){for(const dx of [-4,4])block(x+dx,y+3,z,2,6,6,[.37,.38,.35],true);block(x,y+6.2,z,10,.8,6,[.37,.38,.35]);block(x,y+3,z-3,8,6,1,[.32,.33,.31],true)}
 }
 const caveMission=regionalSite('cave','Combe Martin','Combe Martin',[-85,-110],[.55,.65,1],'BELOW THE SURFACE')||sites.find(s=>s.id==='cave');missionTerminal(caveMission,'BELOW THE SURFACE',true);
@@ -318,7 +318,17 @@ function buildBidefordQuay(){
  if(style==='formal'){F(u,v+.78,ww+.28,.13,.19,cream,.13);F(u,v-.78,ww+.28,.12,.21,cream,.14)}
  }
  // Painted traditional ground-floor shop fronts: doors, pilasters, fascia and display panes.
- F(0,1.22,width-.28,2.44,.15,shop,.11);
+ if(i===3){
+   const arcade=[.075,.11,.19],neon=[.35,.88,.38];
+   F(0,1.22,width-.28,2.44,.15,arcade,.11);
+   F(0,2.23,width-.28,.55,.22,arcade,.24);
+   F(0,2.53,width-.18,.10,.27,neon,.25);
+   for(const u of [-width/2+.23,width/2-.23])F(u,1.15,.28,2.30,.25,neon,.25);
+   const first=blocks.length;signText('THE CROSSING',face,y+2.23,z,width-.65,.38,1,[.94,.96,.84]);
+   for(const b of blocks.slice(first)){const dx=b.x-face;b.x=face+.37;b.z=z-dx;[b.w,b.d]=[b.d,b.w]}
+   F(0,3.02,width-.30,.18,.7,arcade,.38);
+  }else{
+  F(0,1.22,width-.28,2.44,.15,shop,.11);
  F(0,2.20,width-.38,.43,.19,shop,.22);F(0,2.45,width-.20,.09,.26,cream,.23);
  const door=-width/2+.85;F(door,.98,.82,1.92,.12,[.16,.22,.22],.23);F(door,1.36,.54,.78,.06,sash,.31);
  const avail=width-2.1,displayStart=-width/2+1.65,panes=width>=9?4:3;
@@ -327,7 +337,8 @@ function buildBidefordQuay(){
  F(0,.36,width-.4,.18,.18,shop,.24);
  // Small sign fascia stripes instead of invented real business names.
  for(let k=0;k<Math.floor(width*1.8);k++){const u=(k-(Math.floor(width*1.8)-1)/2)*.29;if((k+i)%4!==0)F(u,2.20,.12,.085,.035,cream,.34)}
- const ridge=top+(style==='parapet'?.65:1.30),z0=z-width/2,z1=z+width/2,mx=face-depth/2;
+ }
+  const ridge=top+(style==='parapet'?.65:1.30),z0=z-width/2,z1=z+width/2,mx=face-depth/2;
  roofQuad([back-.12,top,z0],[mx,ridge,z0],[mx,ridge,z1],[back-.12,top,z1],slate);
  roofQuad([mx,ridge,z0],[face+.12,top,z0],[face+.12,top,z1],[mx,ridge,z1],slate);
  for(const zz of [z0,z1])blocks.push({x:mx,z:zz,vertices:[[back,top,zz],[face,top,zz],[mx,ridge,zz]],color:col});
