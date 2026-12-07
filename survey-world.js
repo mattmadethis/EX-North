@@ -82,7 +82,7 @@ function deckY(b,t){if(t<b.ramp)return .035+b.start+(b.deck-b.start)*Math.max(0,
 function crossingAt(x,z){return bridges.find(b=>{const {t,s}=local(b,x,z);return t>=-1e-6&&t<=b.len+1e-6&&Math.abs(s)<=b.width/2})}
 function waterfront(x,z){for(const b of bridges){const {t,s}=local(b,x,z);if(t< -20||t>b.len+20||Math.abs(s)>12)continue;const wet=t>b.ramp&&t<b.len-b.ramp;return {b,t,s,wet}}return null}
 function approachAt(x,z){return bridges.find(b=>{const {t,s}=local(b,x,z);return t>=-16&&t<=b.len+16&&Math.abs(s)<=b.width/2+3})}
-export function surface(x,z){const cave=cavePadAt(x,z);if(cave)return cave.y;const stair=quayStepAt(x,z);if(stair)return stair.y;if(quayAt(x,z))return quayGrade.y;const h=harbourPadAt(x,z);if(h)return h.y;const pad=shelterPadAt(x,z);if(pad)return pad.y;const b=crossingAt(x,z);return b?deckY(b,local(b,x,z).t):naturalSurface(x,z)}
+export function surface(x,z){if(landmarkAt(x,z))return landmarkGrade.y;const cave=cavePadAt(x,z);if(cave)return cave.y;const stair=quayStepAt(x,z);if(stair)return stair.y;if(quayAt(x,z))return quayGrade.y;const h=harbourPadAt(x,z);if(h)return h.y;const pad=shelterPadAt(x,z);if(pad)return pad.y;const b=crossingAt(x,z);return b?deckY(b,local(b,x,z).t):naturalSurface(x,z)}
 function bridgeGeometry(b){
  const stone=b.stone?[.61,.55,.44]:[.71,.72,.70],top=[.46,.46,.43];
  const pt=(t,s,y)=>[b.a[0]+b.ux*t-b.uz*s,y,b.a[1]+b.uz*t+b.ux*s];
@@ -98,7 +98,7 @@ function bridgeGeometry(b){
 for(const b of bridges)bridgeGeometry(b);
 // Vector buffer union, then tessellation: exactly one tarmac layer.
 const roadUnion=buildRoadUnion(roads,ROAD_HALF,chunkSize);
-function roadMesh(cx,cz,step){return roadUnion.mesh(cx,cz).filter(t=>!t.some(([x,z])=>cavePadAt(x,z))).filter(t=>!quayGrade||!t.some(([x,z])=>quayAt(x,z)||quayStepAt(x,z))&&!quayAt(t.reduce((v,p)=>v+p[0],0)/3,t.reduce((v,p)=>v+p[1],0)/3)).map(t=>({vertices:t.map(([x,z])=>[x,(roadProfile(x,z)?.y??elevation(x,z))+.13,z]),color:[.36,.37,.36]}))}
+function roadMesh(cx,cz,step){return roadUnion.mesh(cx,cz).filter(t=>!t.some(([x,z])=>landmarkAt(x,z))).filter(t=>!t.some(([x,z])=>cavePadAt(x,z))).filter(t=>!quayGrade||!t.some(([x,z])=>quayAt(x,z)||quayStepAt(x,z))&&!quayAt(t.reduce((v,p)=>v+p[0],0)/3,t.reduce((v,p)=>v+p[1],0)/3)).map(t=>({vertices:t.map(([x,z])=>[x,(roadProfile(x,z)?.y??elevation(x,z))+.13,z]),color:[.36,.37,.36]}))}
 export function terrainKind(x,z){if(landmarkAt(x,z))return 'town';if(quayStepAt(x,z))return 'town';if(quayAt(x,z))return 'town';if(harbourPadAt(x,z))return 'town';if(shelterPadAt(x,z))return 'town';if(stationAt(x,z))return 'town';if(campusAt(x,z))return 'town';if(water(x,z))return 'water';return ({2:'sand',3:'wood',4:'moor',5:'town',6:'field',7:'wetland'})[cls(x,z)]||'land'}
 export function inCave(x,z){const p=belowSurface;return !!p&&Math.abs(x-p.x)<4.6&&z>p.z-12&&z<p.z-1}export function inHouse(x,z){return campusAt(x,z)&&Math.abs(x-campus.x)<14&&Math.abs(z-campus.z)<10}
 export function daylight(hour){return Math.max(0,Math.min(1,(Math.sin((hour-6)*Math.PI/12)+.12)/.5))}
@@ -130,6 +130,7 @@ export function terrainChunk(cx,cz,step=4){
  const result=[];
  function cell(x,z,s){
  const X=x+s/2,Z=z+s/2,k=terrainKind(X,Z),y=ground(X,Z),c=landscapeColor(k,X,Z,colors[k]);
+ if(s>4&&landmarkGrade&&Math.abs(X-landmarkGrade.x)<landmarkGrade.w/2+s&&Math.abs(Z-landmarkGrade.z)<landmarkGrade.d/2+s){for(let a=x;a<x+s;a+=4)for(let b=z;b<z+s;b+=4)cell(a,b,4);return}
  if(s>4&&belowSurface&&x<belowSurface.x+10&&x+s>belowSurface.x-10&&z<belowSurface.z+6&&z+s>belowSurface.z-14){for(let a=x;a<x+s;a+=4)for(let b=z;b<z+s;b+=4)cell(a,b,4);return}
  if(cavePadAt(X,Z)){const shade=inCave(X,Z)?[.105,.11,.12]:[.35,.34,.30];result.push({x:X,z:Z,y:(y-8)/2,w:s,d:s,h:y+8,color:shade,contact:true});return}
  // Water is horizontal at a shared datum. Keep finer shoreline cells even at far LOD.
@@ -327,29 +328,101 @@ function buildIlfracombeLandmark(){
  // opposite Sunspot, leaving an open forecourt between the two.
  const shelter=shelterAnchors.find(s=>s.label==='Ilfracombe');
  if(shelter){const oldX=shelter.x,oldZ=shelter.z,targetX=x+23,targetZ=z+9.5,dx=targetX-oldX,dz=targetZ-oldZ,dy=y-shelter.y;for(const b of blocks.slice(shelter.start,shelter.end)){b.x+=dx;b.y+=dy;b.z+=dz}for(const b of solids.slice(shelter.startSolid,shelter.endSolid)){b.x+=dx;b.y+=dy;b.z+=dz}shelter.x=targetX;shelter.z=targetZ;shelter.y=y;const pad=shelterPads.find(p=>Math.abs(p.x-oldX)<.1&&Math.abs(p.z-oldZ)<.1);if(pad){pad.x=targetX;pad.z=targetZ;pad.y=y}const stop=busStops.find(stop=>stop.label==='Ilfracombe');if(stop){stop.x=targetX;stop.z=targetZ;stop.arrivalX=targetX;stop.arrivalZ=targetZ+2.5}}
- B(0,-1.65,0,34,3.5,27,[.58,.57,.52],true);B(0,.06,0,34,.12,27,paving);
- // Continue the theatre paving under the full porch so its front apron
- // meets the building floor without a dropped or floating strip.
+ // Architectural shell: walkable floor, never a solid collision footprint.
+ B(0,-1.65,0,34,3.3,27,[.58,.57,.52]);B(0,.06,0,34,.12,27,paving);
  B(0,.06,15.25,14,.12,3.5,paving);
- // The sea-facing side is the rear: solid wall occupies the outer two
- // thirds, with the centre third reserved for the through-room glazing.
- // The wall edges meet the rear glass exactly so there are no daylight gaps.
- B(-9,2.18,-9.55,9,4.36,.55,creamShade,true);B(9,2.18,-9.55,9,4.36,.55,creamShade,true);B(-14.15,2.18,0,.55,4.36,19,creamShade,true);B(14.15,2.18,0,.55,4.36,19,creamShade,true);
- // Front glazing is split around the entrance, with mullions kept low-poly
- // and readable from the porch.
- landmarkWindows.push({x:x-9.5,y:y+2.05,z:z+10.15,w:9.5,h:3.7,d:.16});landmarkWindows.push({x:x+9.5,y:y+2.05,z:z+10.15,w:9.5,h:3.7,d:.16});for(const sx of [-12,-8,-4,4,8,12])B(sx,2.05,10.28,.10,3.7,.10,edge);
- // Solid returns close the narrow gaps between the central entrance glazing
- // and the side windows, matching the continuous front wall line.
- B(-4.21,2.05,10.15,1.08,.18,.30,creamShade,true);B(4.21,2.05,10.15,1.08,.18,.30,creamShade,true);
- B(0,4.05,10.30,27,.16,.16,edge);
- // Two side-by-side towers sit on the broad reception roof, matching the
- // Landmark's recognizable paired-tower silhouette rather than stacking one
- // behind the other.
- B(0,4.42,0,30,.34,22,edge,true);
- function cone(cx,cz,base,height,layers,palette,baseY=4.62){const layer=height/layers;for(let i=0;i<layers;i++){const t=i/(layers-1),size=base*(1-.48*t),col=palette[i%palette.length];B(cx,baseY+layer*i+layer/2,cz,size,layer+.04,size,col,true)}B(cx,baseY+height+.10,cz,base*.46,.18,base*.46,edge);B(cx,baseY+height+.22,cz,base*.30,.10,base*.30,dark)}
- cone(-5,0,15,10,6,[creamWarm,cream,creamCool]);cone(5,0,13,9,5,[creamCool,creamWarm,creamShade]);
- // A simple central room runs between the two façades beneath the towers.
- B(-4.35,2.05,0,.18,3.8,18,creamShade,true);B(4.35,2.05,0,.18,3.8,18,creamShade,true);B(0,.20,0,8.5,.12,18,paving);B(0,4.02,0,8.5,.16,18,edge,true);
+ const charcoal=[.10,.12,.15],ink=[.045,.065,.085],wood=[.43,.30,.20],brass=[.76,.55,.25];
+ // Rear and side walls; continuous foyer glazing with an actual open entrance.
+ B(0,2.18,-10.7,28.8,4.36,.45,creamShade,true);
+ for(const side of [-1,1]){
+ B(side*14.15,2.18,0,.55,4.36,21.4,creamShade,true);
+ for(let j=0;j<5;j++){
+ const xx=side*(2.4+j*2.34);
+ landmarkWindows.push({x:x+xx,y:y+2.05,z:z+10.3,w:2.24,h:3.7,d:.12});
+ B(xx+side*1.12,2.05,10.31,.12,3.8,.20,edge,true);
+ solids.push({x:x+xx,z:z+10.3,w:2.24,d:.12});
+ }
+ }
+ B(0,4.12,10.3,28.8,.23,.30,edge);
+ B(0,4.42,0,30,.34,22,creamShade);
+ // Smooth faceted circular frustums: deliberately low-poly, not square pyramids.
+ function ringTower(cx,cz,r0,r1,h){
+ const N=36,base=4.60,levels=12;
+ const pt=(r,t,v)=>[x+cx+r*Math.cos(t),y+v,z+cz+r*Math.sin(t)];
+ const tri=(p,q,r,col,material=0)=>blocks.push({x:(p[0]+q[0]+r[0])/3,z:(p[2]+q[2]+r[2])/3,vertices:[p,q,r],color:col,material});
+ function band(lo,hi,ra,rb,col,mat=0){
+ for(let i=0;i<N;i++){const t=i*2*Math.PI/N,u=(i+1)*2*Math.PI/N;
+ const p=pt(ra,t,lo),q=pt(ra,u,lo),v=pt(rb,u,hi),w=pt(rb,t,hi);
+ tri(p,v,q,col,mat);tri(p,w,v,col,mat);}
+ }
+ for(let j=0;j<levels;j++){
+ const lo=base+h*j/levels,hi=base+h*(j+1)/levels;
+ const ra=r0+(r1-r0)*j/levels,rb=r0+(r1-r0)*(j+1)/levels;
+ const tone=.92+(j%3)*.018;
+ band(lo,hi,ra,rb,creamWarm.map(v=>v*tone),1);
+ }
+ band(base+h,base+h+.22,r1+.12,r1+.12,edge);
+ band(base+h+.22,base+h+.27,r1+.12,r1-.15,dark);
+ for(let i=0;i<N;i++){const t=i*2*Math.PI/N,u=(i+1)*2*Math.PI/N;tri(pt(0,0,base+h+.25),pt(r1-.15,t,base+h+.25),pt(r1-.15,u,base+h+.25),charcoal)}
+ }
+ ringTower(-7.2,-1.1,6.8,3.75,10.5);
+ ringTower(7.0,-1.1,6.1,3.4,9.0);
+ // Interior layout: generous foyer, two rooms with accessible doorways.
+ // No overhead roof or tower geometry is registered as a planar obstacle.
+ for(const side of [-1,1]){
+ const xx=side*7.15;
+ for(const a of [-1,1])B(xx+a*4.65,2.1,-1,4.05,4.2,.25,charcoal,true);
+ B(xx,3.8,-1,5.25,.8,.25,charcoal);
+ }
+ B(0,2.1,-5.9,.25,4.2,9.6,charcoal,true);
+ // Left auditorium: low platform, screen, PA and rows of upholstered seating.
+ B(-7.15,.27,-8.65,11.8,.48,3.4,wood,true);
+ B(-7.15,2.65,-10.35,9.6,3.25,.22,ink,true);
+ B(-7.15,2.65,-10.20,9.12,2.82,.06,[.18,.24,.29]);
+ // Original static audiovisual artwork on projection screen.
+ for(let i=0;i<36;i++){
+ const v=.36+.92*Math.abs(Math.sin(i*.47)*Math.cos(i*.19));
+ B(-11.45+i*.245,2.65,-10.15,.125,v,.035,[.18+.012*i,.68,.76]);
+ }
+ for(const xx of [-12.6,-1.8]){
+ B(xx,1.65,-8.4,.82,2.25,.8,ink,true);
+ for(const yy of [1.15,2.0])B(xx,yy,-7.97,.49,.49,.055,[.23,.25,.27]);
+ }
+ for(const zz of [-3.0,-5.25])for(const xx of [-11.3,-9.8,-8.3,-6.0,-4.5,-3.0]){
+ B(xx,.56,zz,1.0,.36,.84,[.29,.12,.20],true);
+ B(xx,1.02,zz+.36,1.0,.74,.17,[.35,.15,.24]);
+ }
+ // Right gallery: three original abstract panels and a listening console.
+ for(let j=0;j<3;j++){
+ const xx=3.1+j*4.05;
+ B(xx,2.35,-10.36,3.3,2.6,.19,ink);
+ B(xx,2.35,-10.23,3.02,2.32,.08,[.095,.16,.21]);
+ for(let k=0;k<12;k++){
+ const h=.15+1.6*Math.abs(Math.sin(k*.63+j)*Math.cos(k*.22));
+ B(xx-1.25+k*.225,2.35,-10.16,.115,h,.04,j===1?[.85,.42,.27]:[.25,.66,.70]);
+ }
+ }
+ B(7,.66,-4.7,3.2,1.32,1.25,charcoal,true);
+ B(7,1.36,-4.7,3.3,.13,1.35,wood);
+ for(let k=0;k<8;k++)B(5.82+k*.33,1.45,-4.55,.13,.06,.50,brass);
+ B(7,1.83,-5.1,1.65,.78,.14,ink);
+ B(7,1.83,-5.01,1.45,.58,.04,[.25,.60,.65]);
+ // Foyer furniture, venue identity and programme signs.
+ for(const side of [-1,1]){
+ B(side*10.8,.52,6.5,3.0,.22,1.1,wood,true);
+ for(const lx of [-1.1,1.1])B(side*10.8+lx,.28,6.5,.15,.56,.85,charcoal);
+ B(side*12.8,1.0,3.8,.85,2,.85,creamShade,true);
+ B(side*12.8,2.05,3.8,1.2,.6,1.2,green);
+ }
+ for(const [xx,label] of [[-7.15,'SCREEN / SOUND'],[7.15,'MEDIA GALLERY']]){
+ B(xx,3.50,-.84,5.05,.48,.10,ink);
+ signText(label,x+xx,y+3.50,z-.775,4.72,.30,1,[.91,.87,.73]);
+ }
+ // Small warm ceiling fixtures, restrained cyan stage lighting.
+ for(const xx of [-10,-5,0,5,10])for(const zz of [3,8]){
+ B(xx,4.19,zz,1.35,.10,.22,[.95,.83,.58]);
+ }
+ for(const xx of [-11,-7,-3])B(xx,4.15,-7.5,.34,.26,.35,[.25,.65,.75]);
  // Inland forecourt landscaping, kept away from the sea-facing rear wall.
  B(0,.12,21,28,.16,8,green);
  // Landscape the unused apron around the building so it transitions into
@@ -361,15 +434,15 @@ function buildIlfracombeLandmark(){
  function bench(bx,bz){B(bx,.65,bz,3.2,.22,1.05,[.36,.22,.12],true);for(const lx of [-1.15,1.15])B(bx+lx,.35,bz,.16,.7,.16,[.24,.16,.10],true)}
  bench(-9,22);bench(8,22);
  function slidingDoors(doorZ,width=3.55,offset=1.9){for(const dx of [-offset,offset])landmarkWindows.push({x:x+dx,y:y+2.05,z:z+doorZ,w:width,h:3.7,d:.14})}
- slidingDoors(10.36);slidingDoors(-9.86,4.5,2.25);
+ // Leave the central entrance physically and visually open.
  // Inland-facing glass frontage and a simple covered porch replace the old
  // projecting centre panel.
  B(0,4.25,13.3,13,.22,6.2,edge);B(0,4.48,13.4,11,.12,5.8,creamWarm);
  for(const px of [-5.5,5.5])for(const pz of [11.2,15.3])B(px,2.15,pz,.18,4.3,.18,edge);
  B(0,4.35,13.25,12,.24,7.1,edge);B(0,4.55,13.25,11.4,.12,6.7,creamWarm);
- signText('LANDMARK THEATRE',x,y+4.55,z+13.65,13,.62,1,dark);
+ B(0,4.53,16.77,11.6,.70,.16,charcoal);signText('LANDMARK THEATRE',x,y+4.53,z+16.87,10.9,.51,1,[.94,.91,.78]);
  // A surfaced pedestrian link joins the arcade frontage to the foyer.
- const pathStart=Math.min(arcade.x,x),pathEnd=Math.max(arcade.x,x);block((pathStart+pathEnd)/2,y+.04,(arcade.z+z)/2,pathEnd-pathStart,.08,5,paving);
+ const pathStart=x+17.1,pathEnd=arcade.x;block((pathStart+pathEnd)/2,y+.035,z+15,pathEnd-pathStart,.07,5,paving);
 }
 // ICE SCREAM: a parked, side-serving British seaside van. All dimensions
 // use the same local grade as the theatre and the relocated bus shelter.
