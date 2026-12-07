@@ -439,3 +439,69 @@ function buildIlfracombeHarbour(){
  if(hill){const q=hill;block(q.x,q.y+1.6,q.z,4.2,3.2,5.0,[.73,.66,.51],true);for(let i=0;i<4;i++)block(q.x,q.y+3.25+i*.28,q.z,4.6-i*.95,.32,5.4,[.38,.34,.29]);block(q.x,q.y+1.0,q.z+2.52,.9,2,.08,[.27,.22,.17]);block(q.x+2.13,q.y+1.9,q.z,.08,1.1,.65,[.22,.33,.35]);}
 }
 buildIlfracombeHarbour();
+
+ // Pack o' Cards: landmark at the recorded OS grid position, stylised at pedestrian scale.
+ export const packOCards={...gridToWorld(258330,146710),label:"Pack o' Cards"};
+ function buildPackOCards(){
+ const {x,z}=packOCards,y=surface(x,z),white=[.91,.90,.86],slate=[.18,.21,.24],black=[.075,.085,.09],glass=[.16,.22,.25],pot=[.48,.24,.15];
+ const B=(a,b,c,w,h,d,col,solid=false)=>block(x+a,y+b,z+c,w,h,d,col,solid);
+ const tri=(a,b,c,col)=>blocks.push({x:x+(a[0]+b[0]+c[0])/3,z:z+(a[2]+b[2]+c[2])/3,vertices:[a,b,c].map(v=>[x+v[0],y+v[1],z+v[2]]),color:col});
+ const quad=(a,b,c,d,col)=>{tri(a,b,c,col);tri(a,c,d,col)};
+ function gable(a,c,w,d,h,r){
+ B(a,h/2,c,w,h,d,white,true);
+ const l=a-w/2-.15,rr=a+w/2+.15,f=c+d/2+.18,b=c-d/2-.18;
+ quad([l,h,b],[a,h+r,b],[a,h+r,f],[l,h,f],slate);
+ quad([a,h+r,b],[rr,h,b],[rr,h,f],[a,h+r,f],slate);
+ for(const zz of [c+d/2,c-d/2])tri([a-w/2,h,zz],[a+w/2,h,zz],[a,h+r,zz],white);
+ }
+ function window(a,b,c,w,h,side=1){
+ B(a,b,c,w+.18,h+.16,.12,black);
+ B(a,b,c+side*.075,w,h,.06,glass);
+ B(a,b,c+side*.12,.07,h,.045,black);
+ B(a,b,c+side*.12,w,.07,.045,black);
+ B(a,b-h/2-.09,c+side*.09,w+.28,.13,.22,black);
+ }
+ // Foundation extends down to avoid a floating building on the valley slope.
+ B(0,-5,0,19,10,12,[.71,.70,.66]);
+ gable(0,0,18,11,5.4,2.5);
+ gable(0,5.3,9,5,5.8,2.4);
+ // Tall central five-storey block with stepped shoulders and slate bands.
+ B(0,8.6,-.5,7.1,6.4,6.6,white);
+ B(0,12.3,-.5,5.2,3.1,5.1,white);
+ B(0,11.1,-.5,7.4,.22,6.9,slate);
+ B(0,13.9,-.5,5.55,.25,5.45,slate);
+ for(const a of [-2.1,2.1])for(const c of [-2.5,1.5]){
+ B(a,14.25,c,1.0,3.7,1.0,white);
+ B(a,16.15,c,1.14,.17,1.14,slate);
+ B(a,16.43,c,.38,.42,.38,pot);
+ }
+ for(const a of [-3.25,3.25])for(const c of [-2.9,1.9]){
+ B(a,10.8,c,1.05,5.1,1.1,white);
+ B(a,13.4,c,1.17,.18,1.22,slate);
+ B(a,13.66,c,.40,.40,.40,pot);
+ }
+ // Cast iron rooftop railings.
+ for(const c of [-2.95,1.95]){
+ B(0,14.32,c,4.0,.065,.065,black);
+ for(let a=-1.8;a<=1.81;a+=.3)B(a,14.15,c,.045,.46,.045,black);
+ }
+ for(const side of [-1,1]){
+ const a=side*2.53;
+ B(a,14.32,-.5,.065,.065,3.8,black);
+ for(let c=-2.15;c<=1.2;c+=.3)B(a,14.15,c,.045,.46,.045,black);
+ }
+ for(const side of [-1,1]){
+ for(const a of [-1.6,1.6])window(a,9.6,-.5+side*3.31,.85,1.25,side);
+ window(0,12.65,-.5+side*2.56,.9,1.28,side);
+ for(const a of [-6.7,6.7]){window(a,3.8,side*5.52,1.05,1.55,side);window(a,1.45,side*5.52,1.12,1.55,side)}
+ }
+ for(const a of [-2.9,0,2.9])window(a,4.1,7.82,1.0,1.55);
+ window(0,6.55,7.82,1.0,1.65);
+ for(const a of [-2.9,2.9])window(a,1.35,7.82,1.05,1.55);
+ B(0,1.15,7.83,1.45,2.3,.14,black);
+ B(0,2.55,8.12,2.6,.20,.85,slate);
+ B(0,5.27,7.84,7.2,.7,.08,white);
+ signText("Pack o' Cards",x,y+5.27,z+7.91,6.8,.53,1,black);
+ signText("Pack o' Cards",x,y+4.95,z-5.63,7.5,.55,-1,black);
+ }
+ buildPackOCards();
