@@ -380,16 +380,18 @@ function buildIceScream(){
  const arcade=practiceVenues.find(v=>v.id==='sunspot');
  if(!shelter||!arcade||!landmarkGrade)return;
  const y=shelter.y;
- // Long axis east-west, serving side towards the open arcade forecourt.
+ // Long axis north-south; the front cab points towards Sunspot (+Z).
  // Pick a clear footprint and hatch approach beside the rear of the shelter.
  const candidates=[[8,-3.3],[9,-4.3],[10,0],[9,3],[12,-2]];
+ // Local -X (cab) -> world +Z; hatch -> world +X.
  let pos=null;
  for(const [dx,dz] of candidates){
   const x=shelter.x+dx,z=shelter.z+dz;
-  if([[-3.6,-1.55],[-3.6,1.55],[3.6,-1.55],[3.6,1.55],[0,0],[-2.5,0],[2.5,0],[0,3]].every(([a,b])=>landmarkAt(x+a,z+b)&&canMove(x+a,z+b))){pos={x,z};break}
+  if([[-3.6,-1.55],[-3.6,1.55],[3.6,-1.55],[3.6,1.55],[0,0],[-2.5,0],[2.5,0],[0,3]].every(([a,b])=>landmarkAt(x+b,z-a)&&canMove(x+b,z-a))){pos={x,z};break}
  }
  if(!pos)return;
  const {x,z}=pos;
+ const blockStart=blocks.length,solidStart=solids.length;
  const cream=[.96,.91,.77],pink=[.88,.44,.52],rose=[.64,.19,.31],rubber=[.065,.07,.075],chrome=[.69,.73,.72],glass=[.19,.32,.37],dark=[.09,.10,.12],light=[.98,.91,.66];
  const B=(a,b,c,w,h,d,col,solid=false)=>block(x+a,y+b,z+c,w,h,d,col,solid);
  // Body is intentionally raised off the road, with round, mesh-based tyres.
@@ -465,7 +467,14 @@ function buildIceScream(){
  // Separate interaction point in front of the hatch; the vehicle itself
  // is solid, so players cannot step through the counter.
  solids.push({x,z,w:6.8,d:2.65});
- iceScreamStops.push({x:x+.91,z:z+2.05,baseY:y,label:'Ice Scream — ice cream van',kind:'ice-scream'});
+ // Rotate all authored geometry (including tyre triangles and lettering) and
+ // collision rectangles about the parking centre, preserving ground height.
+ for(const list of [blocks.slice(blockStart),solids.slice(solidStart)])for(const p of list){
+  if(p.vertices)p.vertices=p.vertices.map(([px,py,pz])=>[x+(pz-z),py,z-(px-x)]);
+  const dx=p.x-x,dz=p.z-z;p.x=x+dz;p.z=z-dx;
+  if(p.w!==undefined&&p.d!==undefined)[p.w,p.d]=[p.d,p.w];
+ }
+ iceScreamStops.push({x:x+2.05,z:z-.91,baseY:y,label:'Ice Scream — ice cream van',kind:'ice-scream'});
  function blackFallback(){return dark}
 }
 buildIceScream();
