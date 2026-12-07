@@ -29,12 +29,12 @@ const harbourOrigin=gridToWorld(252600,147860);
 export const ilfracombeHarbour={x:harbourOrigin.x,z:harbourOrigin.z,label:'Ilfracombe Harbour'};
 const harbourPads=[{x:harbourOrigin.x-14,z:harbourOrigin.z,w:36,d:8,y:1.5},{x:harbourOrigin.x,z:harbourOrigin.z,w:10,d:12,y:1.5},{x:harbourOrigin.x-30,z:harbourOrigin.z+8,w:12,d:24,y:1.5}];
 function harbourPadAt(x,z){return harbourPads.find(p=>Math.abs(x-p.x)<=p.w/2&&Math.abs(z-p.z)<=p.d/2)}
-let quayGrade=null;const quaySteps=[];let belowSurface=null;
+let quayGrade=null;const quaySteps=[];let belowSurface=null;let landmarkGrade=null;
 function cavePadAt(x,z){const p=belowSurface;return p&&Math.abs(x-p.x)<=10&&z>=p.z-14&&z<=p.z+6?p:null}
 function quayStepAt(x,z){return quaySteps.find(p=>x>=p.x0&&x<p.x1&&z>=p.z0&&z<p.z1)}
 function quayAt(x,z){const q=quayGrade;return q&&z>=q.zMin&&z<=q.zMax&&(x>=q.x-12||(x>=q.x-16&&z>=1816&&z<=1824))&&x<=q.x}
 function quayWater(x,z){const q=quayGrade;return q&&z>=q.zMin&&z<=q.zMax&&x>q.x&&x<=q.x+8}
-const shelterPads=[];
+const shelterPads=[],shelterAnchors=[];
 function shelterPadAt(x,z){return shelterPads.find(p=>Math.abs(x-p.x)<=6&&z>=p.z-6&&z<p.z+2)}
 export const campus={x:706,z:1044,w:48,d:40,label:'North Devon College'};
 export const busStation={x:794,z:918,y:1.5,label:'Barnstaple Bus Station'};
@@ -48,7 +48,8 @@ const raster=new Uint8Array(1200*1200);for(let r=0;r<1200;r++)for(const [c,n,k] 
 const index=(x,z)=>[Math.floor((x+4096)/8192*1200),Math.floor((z+4096)/8192*1200)];
 function cls(x,z){let [c,r]=index(x,z);return c<0||r<0||c>=1200||r>=1200?0:raster[r*1200+c]}
 function height(x,z){let {e,n}=worldToGrid(x,z);return dem.sample(e,n)}
-export function water(x,z){if(cavePadAt(x,z))return false;if(quayStepAt(x,z))return false;if(quayAt(x,z))return false;if(quayWater(x,z))return true;if(harbourPadAt(x,z))return false;const f=waterfront(x,z);if(f)return f.wet;let h=height(x,z);return h===null||h<=0||cls(x,z)===1}
+function landmarkAt(x,z){const g=landmarkGrade;return !!g&&Math.abs(x-g.x)<=g.w/2&&Math.abs(z-g.z)<=g.d/2}
+export function water(x,z){if(landmarkAt(x,z))return false;if(cavePadAt(x,z))return false;if(quayStepAt(x,z))return false;if(quayAt(x,z))return false;if(quayWater(x,z))return true;if(harbourPadAt(x,z))return false;const f=waterfront(x,z);if(f)return f.wet;let h=height(x,z);return h===null||h<=0||cls(x,z)===1}
 const buckets=new Map();for(const line of roads)for(let i=1;i<line.length;i++){const a=line[i-1],b=line[i],seg=[a,b,line,i,Math.max(.6,(height(a[0],a[1])??0)/7.324*1.35),Math.max(.6,(height(b[0],b[1])??0)/7.324*1.35)];for(let x=Math.floor((Math.min(a[0],b[0])-32)/128);x<=Math.floor((Math.max(a[0],b[0])+32)/128);x++)for(let z=Math.floor((Math.min(a[1],b[1])-32)/128);z<=Math.floor((Math.max(a[1],b[1])+32)/128);z++){const k=x+','+z;if(!buckets.has(k))buckets.set(k,[]);buckets.get(k).push(seg)}}
 function distance(x,z,a,b){let dx=b[0]-a[0],dz=b[1]-a[1],t=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz||1)));return Math.hypot(x-a[0]-t*dx,z-a[1]-t*dz)}
 export function pathDistance(x,z){let d=Infinity;for(const [a,b] of buckets.get(Math.floor(x/128)+','+Math.floor(z/128))||[])d=Math.min(d,distance(x,z,a,b));return d}
@@ -58,7 +59,7 @@ const campusHeight=Math.max(2,(height(campus.x,campus.z)??47)/7.324*1.35);
 function campusAt(x,z){return Math.abs(x-campus.x)<=24&&Math.abs(z-campus.z)<=20}
 export const WATER_LEVEL=0;
 function elevation(x,z){if(stationAt(x,z))return busStation.y;if(campusAt(x,z))return campusHeight;const f=waterfront(x,z);if(f){if(f.wet)return WATER_LEVEL;const edge=f.t< f.b.len/2?f.b.start:f.b.end;return edge}if(water(x,z))return WATER_LEVEL;let h=Math.max(0,height(x,z)/7.324*1.35);let d=Math.max(Math.abs(x-campus.x)-24,Math.abs(z-campus.z)-20);if(d<24)h=campusHeight+(h-campusHeight)*Math.max(0,d/24);return h}
-export function ground(x,z){const cave=cavePadAt(x,z);if(cave)return cave.y;const stair=quayStepAt(x,z);if(stair)return stair.y-.10;if(quayAt(x,z))return quayGrade.y-.24;if(quayWater(x,z))return 0;const h=harbourPadAt(x,z);if(h)return h.y;const p=shelterPadAt(x,z);return p?p.y:Math.round(elevation(x,z)*2)/2}
+export function ground(x,z){const cave=cavePadAt(x,z);if(cave)return cave.y;if(landmarkAt(x,z))return landmarkGrade.y;const stair=quayStepAt(x,z);if(stair)return stair.y-.10;if(quayAt(x,z))return quayGrade.y-.24;if(quayWater(x,z))return 0;const h=harbourPadAt(x,z);if(h)return h.y;const p=shelterPadAt(x,z);return p?p.y:Math.round(elevation(x,z)*2)/2}
 // Continuous road verges use the same triangular interpolation for physics and geometry.
 const ROAD_HALF=2.8,VERGE=12;
 function roadCell(x,z,step){return pathDistance(x+step/2,z+step/2)<VERGE+step*.72&&!campusAt(x+step/2,z+step/2)}
@@ -98,7 +99,7 @@ for(const b of bridges)bridgeGeometry(b);
 // Vector buffer union, then tessellation: exactly one tarmac layer.
 const roadUnion=buildRoadUnion(roads,ROAD_HALF,chunkSize);
 function roadMesh(cx,cz,step){return roadUnion.mesh(cx,cz).filter(t=>!t.some(([x,z])=>cavePadAt(x,z))).filter(t=>!quayGrade||!t.some(([x,z])=>quayAt(x,z)||quayStepAt(x,z))&&!quayAt(t.reduce((v,p)=>v+p[0],0)/3,t.reduce((v,p)=>v+p[1],0)/3)).map(t=>({vertices:t.map(([x,z])=>[x,(roadProfile(x,z)?.y??elevation(x,z))+.13,z]),color:[.36,.37,.36]}))}
-export function terrainKind(x,z){if(quayStepAt(x,z))return 'town';if(quayAt(x,z))return 'town';if(harbourPadAt(x,z))return 'town';if(shelterPadAt(x,z))return 'town';if(stationAt(x,z))return 'town';if(campusAt(x,z))return 'town';if(water(x,z))return 'water';return ({2:'sand',3:'wood',4:'moor',5:'town',6:'field',7:'wetland'})[cls(x,z)]||'land'}
+export function terrainKind(x,z){if(landmarkAt(x,z))return 'town';if(quayStepAt(x,z))return 'town';if(quayAt(x,z))return 'town';if(harbourPadAt(x,z))return 'town';if(shelterPadAt(x,z))return 'town';if(stationAt(x,z))return 'town';if(campusAt(x,z))return 'town';if(water(x,z))return 'water';return ({2:'sand',3:'wood',4:'moor',5:'town',6:'field',7:'wetland'})[cls(x,z)]||'land'}
 export function inCave(x,z){const p=belowSurface;return !!p&&Math.abs(x-p.x)<4.6&&z>p.z-12&&z<p.z-1}export function inHouse(x,z){return campusAt(x,z)&&Math.abs(x-campus.x)<14&&Math.abs(z-campus.z)<10}
 export function daylight(hour){return Math.max(0,Math.min(1,(Math.sin((hour-6)*Math.PI/12)+.12)/.5))}
 export function environment(x,z){if(campusAt(x,z))return 'college';const k=cls(x,z);return ({1:'waterfront',2:'beach / dunes',3:'woodland',4:'moorland',5:'town',6:'countryside',7:'wetland'})[k]||'countryside'}
@@ -212,7 +213,7 @@ export function bridgeMove(fromX,fromZ,x,z){const b=crossingAt(fromX,fromZ);if(b
 const stopFlag=(()=>{const canvas=document.createElement('canvas');canvas.width=160;canvas.height=133;const g=canvas.getContext('2d');g.fillStyle='#000';g.fillRect(0,0,160,133);g.fillStyle='#fff';function round(x,y,w,h,r){g.beginPath();g.roundRect(x,y,w,h,r);g.fill()}round(3,3,154,92,3);round(3,98,154,32,3);g.fillStyle='#000';g.beginPath();g.moveTo(16,28);g.lineTo(138,28);g.quadraticCurveTo(146,28,146,37);g.lineTo(146,60);g.lineTo(117,66);g.lineTo(18,66);g.quadraticCurveTo(14,66,14,61);g.lineTo(14,48);g.lineTo(16,47);g.closePath();g.fill();g.fillStyle='#fff';round(22,35,8,27,2);for(const x of [36,63,90,117])round(x,35,23,12,2);for(const x of [44,110]){g.fillStyle='#fff';g.beginPath();g.arc(x,64,8.4,0,Math.PI*2);g.fill();g.fillStyle='#000';g.beginPath();g.arc(x,64,6.8,0,Math.PI*2);g.fill();g.fillStyle='#fff';g.beginPath();g.arc(x,64,3.3,0,Math.PI*2);g.fill()}g.fillStyle='#000';g.font='bold 20px Arial, sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('Bus Stop',80,115);const pixels=g.getImageData(0,0,160,133).data,runs=[];for(let j=0;j<133;j++){let i=0;while(i<160){if(pixels[(j*160+i)*4]<128){i++;continue}let k=i+1;while(k<160&&pixels[(j*160+k)*4]>=128)k++;runs.push([i,k,j]);i=k}}return runs})();
 function busStopSign(x,y,z){const w=1.12,h=w*133/160,cy=y+h/2,scale=w/160;block(x,cy,z,.10,h,w,[.035,.035,.035]);for(const face of [-1,1])for(const [i,k,j] of stopFlag)block(x+face*.054,cy+(66.5-j-.5)*scale,z-face*((i+k)/2-80)*scale,.006,scale,(k-i)*scale,[.96,.96,.94]);}
 // Open-front roadside shelter with a vending bay on the right.
-function stopShelter(x,y,z,label){const frame=[.18,.25,.27],panel=[.34,.52,.57],roof=[.23,.33,.35],base=[.52,.53,.50];const B=(dx,dy,dz,w,h,d,col,solid=false)=>block(x+dx,y+dy,z+dz,w,h,d,col,solid);
+function stopShelter(x,y,z,label){const start=blocks.length,startSolid=solids.length;const frame=[.18,.25,.27],panel=[.34,.52,.57],roof=[.23,.33,.35],base=[.52,.53,.50];const B=(dx,dy,dz,w,h,d,col,solid=false)=>block(x+dx,y+dy,z+dz,w,h,d,col,solid);
 // Shelter sits directly on the existing level paving; no coincident floor mesh.
 B(0,4.25,-1,7.8,.32,5.5,roof);B(0,4.04,1.65,7.8,.28,.18,frame);
 for(const dx of [-3.6,3.6])for(const dz of [-3.5,1.5])B(dx,2.05,dz,.18,4.1,.18,frame,true);
@@ -222,6 +223,7 @@ B(-1.4,.53,-2.62,3.3,.17,.75,[.43,.32,.21],true);for(const dx of [-2.7,-.1])B(dx
 B(-1.4,1.08,-3.12,3.3,.65,.12,[.43,.32,.21]);B(0,4.03,-.3,2.8,.04,.4,[.95,.93,.78]);
 busStopSign(x-3.77,y+4.41,z+.90);
 B(0,3.94,1.78,Math.min(5.2,Math.max(1.6,label.length*.25)),.36,.08,[.12,.18,.19]);signText(label,x,y+3.94,z+1.83,Math.min(5,Math.max(1.4,label.length*.23)),.25,1,[.95,.95,.87]);
+shelterAnchors.push({start,end:blocks.length,startSolid,endSolid:solids.length,x,z,y,label});
 }
 // Stops occupy verified dry terrain cells; missing settlement anchors remain unavailable.
 export const bidefordQuay=[];
@@ -292,9 +294,84 @@ for(const s of sites)s.number=assignments.find(a=>a.id===s.id)?.number;
 
 
 // Practice venues are anchored to real-world National Grid locations, snapped to nearby dry ground.
-export const practiceVenues=[],practiceMachines=[];
-for(const v of [{id:'sunspot',name:'Sunspot Amusements',town:'Ilfracombe',e:251902,n:147778,color:[.83,.25,.20],track:2},{id:'carousel',name:'Carousel Arcade',town:'Westward Ho!',e:243308,n:129367,color:[.24,.55,.76],track:1},{id:'croydepark',name:'Croyde Holiday Park Arcade',town:'Croyde',track:3,color:[.34,.65,.37]}]){const anchor=v.e?gridToWorld(v.e,v.n):towns.find(t=>t.label===v.town);if(!anchor)continue;let best=null;for(let r=0;r<=100&&!best;r+=4){for(let j=0;j<(r?32:1);j++){const a=j*Math.PI/16,x=Math.floor((anchor.x+r*Math.cos(a))/4)*4+2,z=Math.floor((anchor.z+r*Math.sin(a))/4)*4+2,y=surface(x,z);if(![[-9,-5],[9,-5],[-9,5],[9,5],[0,0],[0,8],[-6,0],[6,0]].every(([dx,dz])=>canMove(x+dx,z+dz)&&!water(x+dx,z+dz)&&Math.abs(surface(x+dx,z+dz)-y)<=.5))continue;best={x,z,y};break}}if(!best)continue;const {x,z,y}=best;practiceVenues.push({...v,...best});const B=(dx,dy,dz,w,h,d,col,solid=false)=>block(x+dx,y+dy,z+dz,w,h,d,col,solid);const wall=[.66,.64,.55],trim=[.12,.20,.23];B(0,.06,0,18,.12,10,[.42,.44,.42]);B(0,2.5,-5,18,5,.4,wall,true);for(const side of [-1,1]){B(side*9,2.5,0,.4,5,10,wall,true);B(side*6,2.5,5,6,5,.4,wall,true);B(side*6,2.4,5.23,4.8,2.3,.08,[.15,.34,.40])}B(0,5.1,0,18.6,.35,10.6,trim);B(0,4.1,5,6,1.8,.4,wall);B(0,4.65,5.28,16,1.1,.18,v.color);signText(v.name.toUpperCase(),x,y+4.65,z+5.39,15,.7,1,[1,.94,.78]);B(0,3.5,5.3,6,.3,.9,trim);for(const [i,a] of assignments.filter(a=>a.track===v.track).entries()){const s={id:a.id,x:x+(i-2)*3.15,z:z-2.7,baseY:y+.12,color:v.color};missionTerminal(s,a.title.toUpperCase(),false,.67);practiceMachines.push({...s,venue:v.name,number:a.number})}}
+export const practiceVenues=[],practiceMachines=[],landmarkWindows=[];
+const practiceGeometryRanges=new Map();
+for(const v of [{id:'sunspot',name:'Sunspot Amusements',town:'Ilfracombe',e:251902,n:147778,color:[.83,.25,.20],track:2},{id:'carousel',name:'Carousel Arcade',town:'Westward Ho!',e:243308,n:129367,color:[.24,.55,.76],track:1},{id:'croydepark',name:'Croyde Holiday Park Arcade',town:'Croyde',track:3,color:[.34,.65,.37]}]){const anchor=v.e?gridToWorld(v.e,v.n):towns.find(t=>t.label===v.town);if(!anchor)continue;let best=null;for(let r=0;r<=100&&!best;r+=4){for(let j=0;j<(r?32:1);j++){const a=j*Math.PI/16,x=Math.floor((anchor.x+r*Math.cos(a))/4)*4+2,z=Math.floor((anchor.z+r*Math.sin(a))/4)*4+2,y=surface(x,z);if(![[-9,-5],[9,-5],[-9,5],[9,5],[0,0],[0,8],[-6,0],[6,0]].every(([dx,dz])=>canMove(x+dx,z+dz)&&!water(x+dx,z+dz)&&Math.abs(surface(x+dx,z+dz)-y)<=.5))continue;best={x,z,y};break}}if(!best)continue;const {x,z,y}=best;const blockStart=blocks.length,solidStart=solids.length;practiceVenues.push({...v,...best});const B=(dx,dy,dz,w,h,d,col,solid=false)=>block(x+dx,y+dy,z+dz,w,h,d,col,solid);const wall=[.66,.64,.55],trim=[.12,.20,.23];B(0,.06,0,18,.12,10,[.42,.44,.42]);B(0,2.5,-5,18,5,.4,wall,true);for(const side of [-1,1]){B(side*9,2.5,0,.4,5,10,wall,true);B(side*6,2.5,5,6,5,.4,wall,true);B(side*6,2.4,5.23,4.8,2.3,.08,[.15,.34,.40])}B(0,5.1,0,18.6,.35,10.6,trim);B(0,4.1,5,6,1.8,.4,wall);B(0,4.65,5.28,16,1.1,.18,v.color);signText(v.name.toUpperCase(),x,y+4.65,z+5.39,15,.7,1,[1,.94,.78]);B(0,3.5,5.3,6,.3,.9,trim);for(const [i,a] of assignments.filter(a=>a.track===v.track).entries()){const s={id:a.id,x:x+(i-2)*3.15,z:z-2.7,baseY:y+.12,color:v.color};missionTerminal(s,a.title.toUpperCase(),false,.67);practiceMachines.push({...s,venue:v.name,number:a.number})}practiceGeometryRanges.set(v.id,{blockStart,solidStart,blockEnd:blocks.length,solidEnd:solids.length})}
 export function nearbyPractice(x,z){return practiceMachines.filter(s=>Math.hypot(x-s.x,z-s.z)<2.1).sort((a,b)=>Math.hypot(x-a.x,z-a.z)-Math.hypot(x-b.x,z-b.z))[0]}
+
+// Ilfracombe Landmark Theatre: a stepped, low-poly interpretation of its two
+// distinctive concrete towers, placed beside Sunspot Amusements.
+function buildIlfracombeLandmark(){
+ const arcade=practiceVenues.find(v=>v.id==='sunspot');if(!arcade)return;
+ const candidates=[[-28,-12,2],[-28,-8,2],[-28,8,2],[32,0,-1],[0,32,0],[0,-32,0]];
+ const footprint=[[-13,-10],[13,-10],[-13,10],[13,10],[0,0],[0,-8]];
+ let found=null;
+ for(const [dx,dz,turn] of candidates){const x=arcade.x+dx,z=arcade.z+dz,y=surface(x,z);if(footprint.every(([a,b])=>canMove(x+a,z+b)&&!water(x+a,z+b))&&Math.max(...footprint.map(([a,b])=>surface(x+a,z+b)))-Math.min(...footprint.map(([a,b])=>surface(x+a,z+b)))<=8){found={x,z,y,turn};break}}
+ if(!found)return;
+ const {x,z,turn}=found;const y=surface(arcade.x,arcade.z);
+ const turnPoint=(px,pz,cx=x,cz=z)=>turn===-1?[cx+(pz-cz),cz-(px-cx)]:turn===1?[cx-(pz-cz),cz+(px-cx)]:turn===2?[2*cx-px,2*cz-pz]:[px,pz];
+ const movePracticeVenue=(id,targetX,targetZ,rotation)=>{const range=practiceGeometryRanges.get(id);if(!range)return;const sourceX=arcade.x,sourceZ=arcade.z,sourceY=arcade.y;const targetY=y;const dx=targetX-sourceX,dz=targetZ-sourceZ,dy=targetY-sourceY;const move=(b)=>{if(b.vertices)b.vertices=b.vertices.map(([px,py,pz])=>[px+dx,py+dy,pz+dz]);else{b.x+=dx;b.y+=dy;b.z+=dz}};const face=(b)=>{if(b.vertices)b.vertices=b.vertices.map(([px,py,pz])=>[targetX-(px-targetX),py,targetZ-(pz-targetZ)]);else{b.x=targetX-(b.x-targetX);b.z=targetZ-(b.z-targetZ)}};for(const b of blocks.slice(range.blockStart,range.blockEnd)){move(b);if(rotation===2)face(b)}for(const b of solids.slice(range.solidStart,range.solidEnd)){move(b);if(rotation===2)face(b)}for(const m of practiceMachines.filter(m=>m.venue==='Sunspot Amusements')){m.x+=dx;m.z+=dz;m.baseY+=dy;if(rotation===2){m.x=targetX-(m.x-targetX);m.z=targetZ-(m.z-targetZ)}}arcade.x=targetX;arcade.z=targetZ;arcade.y=targetY;arcade.rotation=rotation};
+ // The theatre entrance faces inland (+Z). Move Sunspot to the far right-hand
+ // plaza corner beside the wall, then face its frontage toward the sea (-Z).
+ movePracticeVenue('sunspot',x+34,z+30,2);
+ const B=(dx,dy,dz,w,h,d,col,solid=false)=>block(x+dx,y+dy,z+dz,w,h,d,col,solid);
+ const cream=[.86,.83,.74],creamWarm=[.91,.87,.78],creamCool=[.78,.78,.72],creamShade=[.72,.72,.67],edge=[.62,.60,.54],dark=[.12,.15,.16],glass=[.20,.43,.47],paving=[.46,.47,.43],green=[.26,.42,.24];
+ // Keep the Landmark and its forecourt on the theatre site's original grade
+ // after moving the arcade; the two locations can have different surveyed
+ // terrain heights. Ground every shelter component, including collision
+ // geometry, against that same grade.
+ landmarkGrade={x:(arcade.x+x)/2,z:(arcade.z+z)/2,w:70,d:64,y};
+ for(const p of shelterPads)if(landmarkAt(p.x,p.z))p.y=landmarkGrade.y;
+ for(const s of shelterAnchors)if(landmarkAt(s.x,s.z)){const dy=landmarkGrade.y-s.y;for(let i=s.start;i<s.end;i++)blocks[i].y+=dy;for(let i=s.startSolid;i<s.endSolid;i++)solids[i].y+=dy;s.y=landmarkGrade.y}
+ // Place the Ilfracombe bus shelter on the inland side of the theatre,
+ // opposite Sunspot, leaving an open forecourt between the two.
+ const shelter=shelterAnchors.find(s=>s.label==='Ilfracombe');
+ if(shelter){const oldX=shelter.x,oldZ=shelter.z,targetX=x+23,targetZ=z+9.5,dx=targetX-oldX,dz=targetZ-oldZ,dy=y-shelter.y;for(const b of blocks.slice(shelter.start,shelter.end)){b.x+=dx;b.y+=dy;b.z+=dz}for(const b of solids.slice(shelter.startSolid,shelter.endSolid)){b.x+=dx;b.y+=dy;b.z+=dz}shelter.x=targetX;shelter.z=targetZ;shelter.y=y;const pad=shelterPads.find(p=>Math.abs(p.x-oldX)<.1&&Math.abs(p.z-oldZ)<.1);if(pad){pad.x=targetX;pad.z=targetZ;pad.y=y}const stop=busStops.find(stop=>stop.label==='Ilfracombe');if(stop){stop.x=targetX;stop.z=targetZ;stop.arrivalX=targetX;stop.arrivalZ=targetZ+2.5}}
+ B(0,-1.65,0,34,3.5,27,[.58,.57,.52],true);B(0,.06,0,34,.12,27,paving);
+ // Continue the theatre paving under the full porch so its front apron
+ // meets the building floor without a dropped or floating strip.
+ B(0,.06,15.25,14,.12,3.5,paving);
+ // The sea-facing side is the rear: solid wall occupies the outer two
+ // thirds, with the centre third reserved for the through-room glazing.
+ // The wall edges meet the rear glass exactly so there are no daylight gaps.
+ B(-9,2.18,-9.55,9,4.36,.55,creamShade,true);B(9,2.18,-9.55,9,4.36,.55,creamShade,true);B(-14.15,2.18,0,.55,4.36,19,creamShade,true);B(14.15,2.18,0,.55,4.36,19,creamShade,true);
+ // Front glazing is split around the entrance, with mullions kept low-poly
+ // and readable from the porch.
+ landmarkWindows.push({x:x-9.5,y:y+2.05,z:z+10.15,w:9.5,h:3.7,d:.16});landmarkWindows.push({x:x+9.5,y:y+2.05,z:z+10.15,w:9.5,h:3.7,d:.16});for(const sx of [-12,-8,-4,4,8,12])B(sx,2.05,10.28,.10,3.7,.10,edge);
+ // Solid returns close the narrow gaps between the central entrance glazing
+ // and the side windows, matching the continuous front wall line.
+ B(-4.21,2.05,10.15,1.08,.18,.30,creamShade,true);B(4.21,2.05,10.15,1.08,.18,.30,creamShade,true);
+ B(0,4.05,10.30,27,.16,.16,edge);
+ // Two side-by-side towers sit on the broad reception roof, matching the
+ // Landmark's recognizable paired-tower silhouette rather than stacking one
+ // behind the other.
+ B(0,4.42,0,30,.34,22,edge,true);
+ function cone(cx,cz,base,height,layers,palette,baseY=4.62){const layer=height/layers;for(let i=0;i<layers;i++){const t=i/(layers-1),size=base*(1-.48*t),col=palette[i%palette.length];B(cx,baseY+layer*i+layer/2,cz,size,layer+.04,size,col,true)}B(cx,baseY+height+.10,cz,base*.46,.18,base*.46,edge);B(cx,baseY+height+.22,cz,base*.30,.10,base*.30,dark)}
+ cone(-5,0,15,10,6,[creamWarm,cream,creamCool]);cone(5,0,13,9,5,[creamCool,creamWarm,creamShade]);
+ // A simple central room runs between the two façades beneath the towers.
+ B(-4.35,2.05,0,.18,3.8,18,creamShade,true);B(4.35,2.05,0,.18,3.8,18,creamShade,true);B(0,.20,0,8.5,.12,18,paving);B(0,4.02,0,8.5,.16,18,edge,true);
+ // Inland forecourt landscaping, kept away from the sea-facing rear wall.
+ B(0,.12,21,28,.16,8,green);
+ // Landscape the unused apron around the building so it transitions into
+ // the surrounding grass rather than leaving a broad tiled island. Keep
+ // the theatre footprint, porch approach, and shelter frontage unobstructed.
+ B(-25,.12,0,16,.16,44,green);
+ B(27,.12,-6,14,.16,18,green);
+ B(0,.12,-22,50,.16,8,green);
+ function bench(bx,bz){B(bx,.65,bz,3.2,.22,1.05,[.36,.22,.12],true);for(const lx of [-1.15,1.15])B(bx+lx,.35,bz,.16,.7,.16,[.24,.16,.10],true)}
+ bench(-9,22);bench(8,22);
+ function slidingDoors(doorZ,width=3.55,offset=1.9){for(const dx of [-offset,offset])landmarkWindows.push({x:x+dx,y:y+2.05,z:z+doorZ,w:width,h:3.7,d:.14})}
+ slidingDoors(10.36);slidingDoors(-9.86,4.5,2.25);
+ // Inland-facing glass frontage and a simple covered porch replace the old
+ // projecting centre panel.
+ B(0,4.25,13.3,13,.22,6.2,edge);B(0,4.48,13.4,11,.12,5.8,creamWarm);
+ for(const px of [-5.5,5.5])for(const pz of [11.2,15.3])B(px,2.15,pz,.18,4.3,.18,edge);
+ B(0,4.35,13.25,12,.24,7.1,edge);B(0,4.55,13.25,11.4,.12,6.7,creamWarm);
+ signText('LANDMARK THEATRE',x,y+4.55,z+13.65,13,.62,1,dark);
+ // A surfaced pedestrian link joins the arcade frontage to the foyer.
+ const pathStart=Math.min(arcade.x,x),pathEnd=Math.max(arcade.x,x);block((pathStart+pathEnd)/2,y+.04,(arcade.z+z)/2,pathEnd-pathStart,.08,5,paving);
+}
+buildIlfracombeLandmark();
 
 
 function buildBidefordQuay(){
