@@ -31,7 +31,7 @@ const harbourPads=[{x:harbourOrigin.x-14,z:harbourOrigin.z,w:36,d:8,y:1.5},{x:ha
 function harbourPadAt(x,z){return harbourPads.find(p=>Math.abs(x-p.x)<=p.w/2&&Math.abs(z-p.z)<=p.d/2)}
 let quayGrade=null;const quaySteps=[];
 function quayStepAt(x,z){return quaySteps.find(p=>x>=p.x0&&x<p.x1&&z>=p.z0&&z<p.z1)}
-function quayAt(x,z){const q=quayGrade;return q&&z>=q.zMin&&z<=q.zMax&&x>=q.x-12&&x<=q.x}
+function quayAt(x,z){const q=quayGrade;return q&&z>=q.zMin&&z<=q.zMax&&(x>=q.x-12||(x>=q.x-16&&z>=1816&&z<=1824))&&x<=q.x}
 function quayWater(x,z){const q=quayGrade;return q&&z>=q.zMin&&z<=q.zMax&&x>q.x&&x<=q.x+8}
 const shelterPads=[];
 function shelterPadAt(x,z){return shelterPads.find(p=>Math.abs(x-p.x)<=6&&z>=p.z-6&&z<p.z+2)}
@@ -130,7 +130,7 @@ export function terrainChunk(cx,cz,step=4){
  const X=x+s/2,Z=z+s/2,k=terrainKind(X,Z),y=ground(X,Z),c=landscapeColor(k,X,Z,colors[k]);
  // Water is horizontal at a shared datum. Keep finer shoreline cells even at far LOD.
  if(s>4&&quaySteps.some(p=>x<p.x1&&x+s>p.x0&&z<p.z1&&z+s>p.z0)){for(let a=x;a<x+s;a+=4)for(let b=z;b<z+s;b+=4)cell(a,b,4);return}
- if(s>4&&quayGrade&&x<=quayGrade.x+8&&x+s>=quayGrade.x-12&&z<=quayGrade.zMax&&z+s>=quayGrade.zMin){for(let a=x;a<x+s;a+=4)for(let b=z;b<z+s;b+=4)cell(a,b,4);return}
+ if(s>4&&quayGrade&&x<=quayGrade.x+8&&x+s>=quayGrade.x-16&&z<=quayGrade.zMax&&z+s>=quayGrade.zMin){for(let a=x;a<x+s;a+=4)for(let b=z;b<z+s;b+=4)cell(a,b,4);return}
  if(s>4&&harbourPads.some(p=>Math.abs(X-p.x)<p.w/2+s&&Math.abs(Z-p.z)<p.d/2+s)){for(let a=x;a<x+s;a+=4)for(let b=z;b<z+s;b+=4)cell(a,b,4);return}
  if(s>4&&shelterPads.some(p=>x<=p.x+4&&x+s>=p.x-4&&z<=p.z+2&&z+s>=p.z-6)){for(let a=x;a<x+s;a+=4)for(let b=z;b<z+s;b+=4)cell(a,b,4);return}
  if(s>4&&Math.abs(X-busStation.x)<24&&Math.abs(Z-busStation.z)<24){for(let a=x;a<x+s;a+=4)for(let b=z;b<z+s;b+=4)cell(a,b,4);return}
@@ -229,7 +229,7 @@ export function nearBusStop(x,z){return busStops.find(s=>Math.hypot(x-s.x,z-s.z)
 
 // Place the first assignment beside a reachable Bideford arrival point.
 const crossingSite=sites.find(s=>s.id==='ruins'),bidefordStop=busStops.find(s=>s.label==='Bideford');
-if(quayGrade){const q=quayGrade,found={x:q.x-10.45,z:1785,rotation:-1};Object.assign(crossingSite,found);Object.assign(interactions.find(s=>s.id==='ruins'),{x:found.x+2,z:found.z});}else if(bidefordStop){let found=null;for(let radius=10;radius<=60&&!found;radius+=2){for(let i=0;i<32;i++){const a=Math.PI/2+i*Math.PI/16,x=bidefordStop.x+Math.cos(a)*radius,z=bidefordStop.z+Math.sin(a)*radius,y=surface(x,z);if(![[0,0],[2,0],[-2,0],[0,2],[0,-2]].every(([dx,dz])=>canMove(x+dx,z+dz)&&Math.abs(surface(x+dx,z+dz)-y)<=.5))continue;found={x,z};break}}if(found){Object.assign(crossingSite,found);Object.assign(interactions.find(s=>s.id==='ruins'),{x:found.x+2,z:found.z+2});}}
+if(quayGrade){const q=quayGrade,found={x:q.x-15.1,z:1820.5,rotation:-1,baseY:q.y};Object.assign(crossingSite,found);Object.assign(interactions.find(s=>s.id==='ruins'),{x:found.x+2,z:found.z});}else if(bidefordStop){let found=null;for(let radius=10;radius<=60&&!found;radius+=2){for(let i=0;i<32;i++){const a=Math.PI/2+i*Math.PI/16,x=bidefordStop.x+Math.cos(a)*radius,z=bidefordStop.z+Math.sin(a)*radius,y=surface(x,z);if(![[0,0],[2,0],[-2,0],[0,2],[0,-2]].every(([dx,dz])=>canMove(x+dx,z+dz)&&Math.abs(surface(x+dx,z+dz)-y)<=.5))continue;found={x,z};break}}if(found){Object.assign(crossingSite,found);Object.assign(interactions.find(s=>s.id==='ruins'),{x:found.x+2,z:found.z+2});}}
 missionTerminal(crossingSite,'THE CROSSING',false,quayGrade ? .75 : 1);
 
 // Regional assignments: locate traversable ground near the real settlement anchors.
@@ -305,28 +305,34 @@ function buildBidefordQuay(){
  start+=width;
  // Deep foundation prevents gaps on the sloping hillside behind the terrace.
  block(face-depth/2,(base-4)/2,z,depth,base+4,width,col);
- block(face-depth/2,base+h/2,z,depth,h,width,col,true);if(style==='brick')blocks[blocks.length-1].material=1;
+ if(i===7){
+  // Recessed arcade occupies the ground floor between its neighbours.
+  const opening=4.0,recess=4.0;
+  block(face-depth/2,base+(h+4.0)/2,z,depth,h-4.0,width,col);
+  block(face-(depth+recess)/2,base+2,z,depth-recess,4,width,col,true);
+  for(const side of [-1,1])block(face-recess/2,base+2,z+side*(width+opening)/4,recess,4,(width-opening)/2,col,true);
+  block(face-recess/2,base-.06,z,recess+.7,.12,width,[.42,.44,.42]);
+ }else{block(face-depth/2,base+h/2,z,depth,h,width,col,true);if(style==='brick')blocks[blocks.length-1].material=1;}
  const F=(dz,dy,w,ht,dep,k,off=.04)=>block(face+off,base+dy,z+dz,dep,ht,w,k);
  F(0,h-.12,width,.18,.24,cream,.10);
  if(style==='formal'||style==='brick'){for(const side of [-1,1])F(side*(width/2-.24),h/2,.37,h,.20,cream,.12);F(0,2.55,width,.14,.18,cream,.10)}
  if(style==='parapet'){F(0,h+.38,width,.82,.34,col,.08);F(0,h+.83,width,.14,.42,cream,.10)}
  const bays=width>=10?4:width>=7?3:2;
- for(let f=1;f<floors;f++)for(let k=0;k<bays;k++){
+ for(let f=i===7?2:1;f<floors;f++)for(let k=0;k<bays;k++){
  const u=(k-(bays-1)/2)*(width/(bays+0.65)),v=2.55+(f-.5)*2.05,ww=style==='formal'?1.12:.88;
  F(u,v,ww+.20,1.48,.16,cream,.09);F(u,v,ww,1.28,.08,sash,.19);
  F(u,v, .065,1.28,.05,cream,.25);F(u,v-.02,ww,.065,.05,cream,.25);
  if(style==='formal'){F(u,v+.78,ww+.28,.13,.19,cream,.13);F(u,v-.78,ww+.28,.12,.21,cream,.14)}
  }
  // Painted traditional ground-floor shop fronts: doors, pilasters, fascia and display panes.
- if(i===3){
+ if(i===7){
    const arcade=[.075,.11,.19],neon=[.35,.88,.38];
-   F(0,1.22,width-.28,2.44,.15,arcade,.11);
-   F(0,2.23,width-.28,.55,.22,arcade,.24);
-   F(0,2.53,width-.18,.10,.27,neon,.25);
-   for(const u of [-width/2+.23,width/2-.23])F(u,1.15,.28,2.30,.25,neon,.25);
-   const first=blocks.length;signText('THE CROSSING',face,y+2.23,z,width-.65,.38,1,[.94,.96,.84]);
+   F(0,3.58,width-.28,.55,.22,arcade,.24);
+   F(0,3.91,width-.18,.10,.27,neon,.25);
+   for(const u of [-2.08,2.08])F(u,1.65,.18,3.30,.25,neon,.25);
+   const first=blocks.length;signText('THE CROSSING',face,y+3.58,z,width-.65,.38,1,[.94,.96,.84]);
    for(const b of blocks.slice(first)){const dx=b.x-face;b.x=face+.37;b.z=z-dx;[b.w,b.d]=[b.d,b.w]}
-   F(0,3.02,width-.30,.18,.7,arcade,.38);
+   F(0,4.02,width-.30,.18,.7,arcade,.38);
   }else{
   F(0,1.22,width-.28,2.44,.15,shop,.11);
  F(0,2.20,width-.38,.43,.19,shop,.22);F(0,2.45,width-.20,.09,.26,cream,.23);
