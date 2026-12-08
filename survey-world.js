@@ -99,7 +99,8 @@ for(const b of bridges)bridgeGeometry(b);
 // Vector buffer union, then tessellation: exactly one tarmac layer.
 const roadUnion=buildRoadUnion(roads,ROAD_HALF,chunkSize);
 function roadMesh(cx,cz,step){return roadUnion.mesh(cx,cz).filter(t=>!t.some(([x,z])=>landmarkAt(x,z))).filter(t=>!t.some(([x,z])=>cavePadAt(x,z))).filter(t=>!quayGrade||!t.some(([x,z])=>quayAt(x,z)||quayStepAt(x,z))&&!quayAt(t.reduce((v,p)=>v+p[0],0)/3,t.reduce((v,p)=>v+p[1],0)/3)).map(t=>({vertices:t.map(([x,z])=>[x,(roadProfile(x,z)?.y??elevation(x,z))+.13,z]),color:[.36,.37,.36]}))}
-export function terrainKind(x,z){if(landmarkAt(x,z))return 'town';if(quayStepAt(x,z))return 'town';if(quayAt(x,z))return 'town';if(harbourPadAt(x,z))return 'town';if(shelterPadAt(x,z))return 'town';if(stationAt(x,z))return 'town';if(campusAt(x,z))return 'town';if(water(x,z))return 'water';return ({2:'sand',3:'wood',4:'moor',5:'town',6:'field',7:'wetland'})[cls(x,z)]||'land'}
+function ilfracombeBeachAt(x,z){if(Math.hypot(x-harbourOrigin.x+22,z-harbourOrigin.z-9)>43||harbourPadAt(x,z)||landmarkAt(x,z)||water(x,z))return false;const h=height(x,z);if(h===null||h>18)return false;return [[4,0],[-4,0],[0,4],[0,-4],[8,0],[-8,0],[0,8],[0,-8],[8,8],[-8,8],[8,-8],[-8,-8]].some(([a,b])=>water(x+a,z+b));}
+export function terrainKind(x,z){if(ilfracombeBeachAt(x,z))return 'sand';if(landmarkAt(x,z))return 'town';if(quayStepAt(x,z))return 'town';if(quayAt(x,z))return 'town';if(harbourPadAt(x,z))return 'town';if(shelterPadAt(x,z))return 'town';if(stationAt(x,z))return 'town';if(campusAt(x,z))return 'town';if(water(x,z))return 'water';return ({2:'sand',3:'wood',4:'moor',5:'town',6:'field',7:'wetland'})[cls(x,z)]||'land'}
 export function inCave(x,z){const p=belowSurface;return !!p&&Math.abs(x-p.x)<4.6&&z>p.z-12&&z<p.z-1}export function inHouse(x,z){return campusAt(x,z)&&Math.abs(x-campus.x)<14&&Math.abs(z-campus.z)<10}
 export function daylight(hour){return Math.max(0,Math.min(1,(Math.sin((hour-6)*Math.PI/12)+.12)/.5))}
 export function environment(x,z){if(campusAt(x,z))return 'college';const k=cls(x,z);return ({1:'waterfront',2:'beach / dunes',3:'woodland',4:'moorland',5:'town',6:'countryside',7:'wetland'})[k]||'countryside'}
@@ -136,6 +137,7 @@ export function terrainChunk(cx,cz,step=4){
  // Water is horizontal at a shared datum. Keep finer shoreline cells even at far LOD.
  if(s>4&&quaySteps.some(p=>x<p.x1&&x+s>p.x0&&z<p.z1&&z+s>p.z0)){for(let a=x;a<x+s;a+=4)for(let b=z;b<z+s;b+=4)cell(a,b,4);return}
  if(s>4&&quayGrade&&x<=quayGrade.x+8&&x+s>=quayGrade.x-16&&z<=quayGrade.zMax&&z+s>=quayGrade.zMin){for(let a=x;a<x+s;a+=4)for(let b=z;b<z+s;b+=4)cell(a,b,4);return}
+ if(s>4&&Math.hypot(X-harbourOrigin.x+22,Z-harbourOrigin.z-9)<43+s){for(let a=x;a<x+s;a+=4)for(let b=z;b<z+s;b+=4)cell(a,b,4);return}
  if(s>4&&harbourPads.some(p=>Math.abs(X-p.x)<p.w/2+s&&Math.abs(Z-p.z)<p.d/2+s)){for(let a=x;a<x+s;a+=4)for(let b=z;b<z+s;b+=4)cell(a,b,4);return}
  if(s>4&&shelterPads.some(p=>x<=p.x+4&&x+s>=p.x-4&&z<=p.z+2&&z+s>=p.z-6)){for(let a=x;a<x+s;a+=4)for(let b=z;b<z+s;b+=4)cell(a,b,4);return}
  if(s>4&&Math.abs(X-busStation.x)<24&&Math.abs(Z-busStation.z)<24){for(let a=x;a<x+s;a+=4)for(let b=z;b<z+s;b+=4)cell(a,b,4);return}
@@ -444,7 +446,7 @@ function buildIlfracombeLandmark(){
  // A surfaced pedestrian link joins the arcade frontage to the foyer.
  const pathStart=x+17.1,pathEnd=arcade.x;block((pathStart+pathEnd)/2,y+.035,z+15,pathEnd-pathStart,.07,5,paving);
 }
-// ICE SCREAM: a parked, side-serving British seaside van. All dimensions
+// ICE KREAM: a parked, side-serving British seaside van. All dimensions
 // use the same local grade as the theatre and the relocated bus shelter.
 export const iceScreamStops=[];
 buildIlfracombeLandmark();
@@ -571,12 +573,12 @@ function buildIceScream(){
  B(.1,1.55,side*1.32,5.0,.045,.035,rose);
  }
  B(-3.08,.96,0,.04,.16,.56,cream);B(2.91,.96,0,.04,.16,.56,[.90,.70,.18]);
- // Original Ice Scream lettering, a period roof fascia and modest cone
+ // Original Ice Kream lettering, a period roof fascia and modest cone
  // mounted near the front rather than towering over the whole vehicle.
  B(.65,3.09,1.10,2.15,.30,.15,[.76,.82,.80]);
- signText('ICE SCREAM',x+.65,y+3.09,z+1.19,1.98,.20,1,dark);
- signText('COLD COMFORT',x+.25,y+1.29,z+1.345,3.28,.26,1,cream);
- signText('ICE SCREAM',x+.35,y+1.28,z-1.345,3.10,.29,-1,cream);
+ signText('ICE KREAM',x+.65,y+3.09,z+1.19,1.98,.20,1,dark);
+ signText('ICE KREAM',x+.25,y+1.29,z+1.345,3.28,.26,1,cream);
+ signText('ICE KREAM',x+.35,y+1.28,z-1.345,3.10,.29,-1,cream);
  const cone=[.76,.47,.24];
  for(let j=0;j<5;j++){const w=.11+j*.065;B(-1.57,3.22+j*.09,.72,w,.09,w,cone)}
  for(let j=0;j<4;j++){const w=[.43,.39,.28,.14][j];B(-1.57,3.67+j*.085,.72,w,.09,w,[.99,.86,.73])}
@@ -588,7 +590,7 @@ function buildIceScream(){
   const dx=p.x-x,dz=p.z-z;p.x=x+dz;p.z=z-dx;
   if(p.w!==undefined&&p.d!==undefined)[p.w,p.d]=[p.d,p.w];
  }
- iceScreamStops.push({x:x+2.05,z:z-.78,baseY:y,label:'Ice Scream — ice cream van',kind:'ice-scream'});
+ iceScreamStops.push({x:x+2.05,z:z-.78,baseY:y,label:'Ice Kream — ice cream van',kind:'ice-scream'});
 }
 buildIceScream();
 
@@ -735,6 +737,73 @@ function buildIlfracombeHarbour(){
  if(hill){const q=hill;block(q.x,q.y+1.6,q.z,4.2,3.2,5.0,[.73,.66,.51],true);for(let i=0;i<4;i++)block(q.x,q.y+3.25+i*.28,q.z,4.6-i*.95,.32,5.4,[.38,.34,.29]);block(q.x,q.y+1.0,q.z+2.52,.9,2,.08,[.27,.22,.17]);block(q.x+2.13,q.y+1.9,q.z,.08,1.1,.65,[.22,.33,.35]);}
 }
 buildIlfracombeHarbour();
+ // MS Oldenburg — stylised passenger ferry, berthed offshore in verified water.
+ function buildOldenburg(){
+ const o=ilfracombeHarbour;let pos=null;
+ // Prefer a berth parallel to the quay; search outwards rather than place on land.
+ for(let r=14;r<=80&&!pos;r+=3)for(let i=0;i<32&&!pos;i++){
+ const t=i*Math.PI/16,x=o.x-22+r*Math.cos(t),z=o.z+5+r*Math.sin(t);
+ for(const turn of [0,1]){
+ const samples=Array.from({length:8},(_,j)=>-13+26*j/7).flatMap(a=>[-2.7,0,2.7].map(b=>turn?[b,a]:[a,b]));
+ if(samples.every(([a,b])=>water(x+a,z+b))){pos={x,z,turn};break}
+ }}
+ if(!pos)return;
+ const {x,z,turn}=pos;
+ const black=[.045,.063,.075],white=[.91,.91,.85],deck=[.48,.25,.19],glass=[.10,.22,.27],rail=[.72,.75,.72],ochre=[.76,.65,.43];
+ const P=(a,b,c)=>turn?[x-c,b,z+a]:[x+a,b,z+c];
+ const B=(a,b,c,w,h,d,col)=>{const p=P(a,b,c);block(p[0],p[1],p[2],turn?d:w,h,turn?w:d,col)};
+ function T(a,b,c,col){const p=P(...a),q=P(...b),r=P(...c);blocks.push({x:(p[0]+q[0]+r[0])/3,z:(p[2]+q[2]+r[2])/3,vertices:[p,q,r],color:col})}
+ function Q(a,b,c,d,col){T(a,b,c,col);T(a,c,d,col)}
+ // Long black hull with rounded stern, raised pointed bow and red working deck.
+ const frames=[[-13,0.6,.8],[-12,2.15,1.05],[-9,2.65,1.16],[6.8,2.65,1.2],[10,2.0,1.55],[13,0.05,2.35]];
+ for(let i=0;i<frames.length-1;i++){
+ const [a,wa,ha]=frames[i],[b,wb,hb]=frames[i+1];
+ for(const side of [-1,1]){
+ Q([a,-.28,side*wa*.72],[b,-.28,side*wb*.72],[b,hb,side*wb],[a,ha,side*wa],black);
+ }
+ Q([a,ha,-wa],[b,hb,-wb],[b,hb,wb],[a,ha,wa],deck);
+ }
+ Q([-13,-.28,-.45],[-13,-.28,.45],[-13,.8,.6],[-13,.8,-.6],black);
+ // White passenger saloon, bridge with wraparound glazing and funnel.
+ B(-3.5,1.83,0,14.5,1.38,4.65,white);
+ B(-8.8,3.03,0,4.0,1.12,3.75,white);
+ B(3.9,3.05,0,4.4,2.2,4.65,white);
+ B(4.2,4.37,0,4.0,.32,4.85,white);
+ B(6.13,3.75,0,.08,.66,4.12,glass);
+ for(const side of [-1,1]){
+ for(let j=0;j<8;j++)B(-9.3+j*1.65,1.9,side*2.34,1.04,.61,.07,glass);
+ for(let j=0;j<3;j++)B(2.75+j*1.03,3.73,side*2.34,.81,.58,.07,glass);
+ for(let j=0;j<3;j++)B(-10.05+j*1.15,3.05,side*1.89,.92,.52,.07,glass);
+ }
+ B(-.1,3.6,0,2.0,2.0,1.9,ochre);B(-.1,4.65,0,2.07,.32,1.97,black);
+ // Upper deck handrails and posts, paired masts and radar.
+ for(const side of [-1,1]){
+ B(-11.6,1.75,side*2.15,2.3,.055,.055,rail);
+ B(-11.6,1.45,side*2.15,2.3,.055,.055,rail);
+ B(-3.2,3.0,side*2.12,7.3,.06,.06,rail);
+ for(let j=0;j<9;j++)B(-6.7+j*.85,2.77,side*2.12,.055,.55,.055,rail);
+ for(let j=0;j<4;j++)B(-12.65+j*.72,1.48,side*2.15,.055,.59,.055,rail);
+ B(8.55,2.16,side*1.68,3.7,.06,.06,rail);
+ for(let j=0;j<5;j++)B(6.9+j*.8,1.94,side*1.68,.06,.55,.06,rail);
+ B(-7.8,3.55,side*1.05,2.7,.4,.75,ochre);
+ }
+ for(const a of [-7.1,4.6]){
+ B(a,5.5,0,.13,4.5,.13,black);B(a,6.7,0,1.4,.08,.10,rail);
+ B(a,7.8,0,.07,.8,.07,rail);
+ }
+ B(4.6,7.15,.37,.85,.10,.25,white);
+ B(4.6,6.55,.45,.06,.40,.8,white);B(4.6,6.55,.45,.075,.08,.8,[.78,.15,.17]);
+ // Bow cargo crane and deck fittings.
+ B(8.1,2.45,-.8,.32,1.8,.32,black);B(9.35,3.27,-.8,2.7,.17,.24,black);B(10.55,2.85,-.8,.055,.7,.055,rail);
+ for(const a of [-11.6,9.5])for(const side of [-1,1])B(a,1.55,side*1.25,.26,.40,.26,black);
+ // Name on both bow sides; transform lettering with the hull.
+ for(const side of [-1,1]){
+ const first=blocks.length;
+ signText('OLDENBURG',x+9.0,1.25,z+side*2.18,3.7,.29,side,white);
+ if(turn)for(const p of blocks.slice(first)){const a=p.x-x,b=p.z-z;p.x=x-b;p.z=z+a;[p.w,p.d]=[p.d,p.w]}
+ }
+ }
+ buildOldenburg();
 
  // Pack o' Cards: landmark at the recorded OS grid position, stylised at pedestrian scale.
  export const packOCards={...gridToWorld(258330,146710),label:"Pack o' Cards"};
