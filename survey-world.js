@@ -465,81 +465,122 @@ function buildIceScream(){
  if(!pos)return;
  const {x,z}=pos;
  const blockStart=blocks.length,solidStart=solids.length;
- const cream=[.96,.91,.77],pink=[.88,.44,.52],rose=[.64,.19,.31],rubber=[.065,.07,.075],chrome=[.69,.73,.72],glass=[.19,.32,.37],dark=[.09,.10,.12],light=[.98,.91,.66];
- const B=(a,b,c,w,h,d,col,solid=false)=>block(x+a,y+b,z+c,w,h,d,col,solid);
- // Body is intentionally raised off the road, with round, mesh-based tyres.
- function wheel(a,c){
-  const R=.62,r=.31,N=16,cy=.62;
-  const face=(rr,t,zz)=>[x+a+rr*Math.cos(t),y+cy+rr*Math.sin(t),z+c+zz];
-  const emit=(p,q,r,col)=>blocks.push({x:(p[0]+q[0]+r[0])/3,z:(p[2]+q[2]+r[2])/3,vertices:[p,q,r],color:col});
-  for(let i=0;i<N;i++){
-   const t=i*2*Math.PI/N,u=(i+1)*2*Math.PI/N;
-   const p=face(R,t,-.24),q=face(R,u,-.24),v=face(R,u,.24),s=face(R,t,.24);
-   emit(p,q,v,rubber);emit(p,v,s,rubber);
-   for(const side of [-1,1]){
-    const zz=side*.24,pa=face(R,t,zz),pb=face(R,u,zz),pc=face(r,u,zz),pd=face(r,t,zz);
-    emit(pa,pb,pc,rubber);emit(pa,pc,pd,rubber);
-    emit(face(0,0,zz+side*.012),face(r,t,zz+side*.012),face(r,u,zz+side*.012),chrome);
-   }
-  }
+
+ const cream=[.96,.88,.68],pink=[.82,.23,.32],rose=[.54,.12,.19],rubber=[.045,.048,.052],chrome=[.64,.67,.66],glass=[.16,.28,.30],dark=[.07,.08,.085],light=[.98,.91,.66];
+ const B=(a,b,c,w,h,d,col)=>block(x+a,y+b,z+c,w,h,d,col);
+ const P=(a,b,c)=>[x+a,y+b,z+c];
+ function T(p,q,r,col){blocks.push({x:(p[0]+q[0]+r[0])/3,z:(p[2]+q[2]+r[2])/3,vertices:[p,q,r],color:col})}
+ function Q(p,q,r,s,col){T(p,q,r,col);T(p,r,s,col)}
+ // Cross sections sculpt a continuous curved coachbuilt body. The cab
+ // and conversion share one roofline, with the nose projecting only slightly.
+ const sections=[[-2.95,.76,1.48,1.72,.90],[-2.72,.48,1.81,2.02,1.14],[-2.37,.39,2.12,2.70,1.24],[-1.91,.36,2.86,3.08,1.29],[-1.48,.36,3.05,3.24,1.31],[1.90,.36,3.05,3.24,1.31],[2.46,.40,2.97,3.16,1.26],[2.77,.56,2.79,2.98,1.14]];
+ function profile(row,side){const [u,bot,shoulder,top,w]=row;return [[u,bot,side*(w-.15)],[u,.88,side*w],[u,1.55,side*w],[u,shoulder,side*w],[u,top,side*(w-.27)]]}
+ // Rounded wheel openings follow the tyre arc, built from individual strips
+ // rather than placing wheels through a solid pink rectangle.
+ const axles=[-1.98,1.88],R=.70;
+ function lowerEdge(u,base){let h=base;for(const ax of axles){const d=Math.abs(u-ax);if(d<R)h=Math.max(h,.57+Math.sqrt(R*R-d*d))}return h}
+ function lerpRow(u){let i=0;while(i<sections.length-2&&u>sections[i+1][0])i++;const a=sections[i],b=sections[i+1],t=(u-a[0])/(b[0]-a[0]);return a.map((v,k)=>v+(b[k]-v)*t)}
+ const cuts=[...new Set([...sections.map(p=>p[0]),...axles.flatMap(ax=>Array.from({length:17},(_,j)=>ax-R*Math.cos(j*Math.PI/16))),-1.52,-.48,-.28,1.85,2.02,2.38])].filter(u=>u>=-2.95&&u<=2.77).sort((a,b)=>a-b);
+ for(const side of [-1,1])for(let i=0;i<cuts.length-1;i++){
+ const u=cuts[i],v=cuts[i+1],a=lerpRow(u),b=lerpRow(v),p=profile(a,side),q=profile(b,side);
+ const l=lowerEdge(u,a[1]),m=lowerEdge(v,b[1]);
+ Q(P(u,l,side*a[4]),P(v,m,side*b[4]),P(v,1.55,side*b[4]),P(u,1.55,side*a[4]),pink);
+ // Window apertures interrupt the upper side skin; the glass or hatch
+ // is placed behind the cream frame, not painted over a full body panel.
+ const mid=(u+v)/2,opening=(mid>-1.52&&mid<-.48)||(mid>-.28&&mid<1.85)||(mid>2.02&&mid<2.38);
+ if(!opening||side===-1){
+ Q(P(...p[2]),P(...q[2]),P(...q[3]),P(...p[3]),cream);
+ }else{
+ const low=1.82,high=2.70;
+ Q(P(...p[2]),P(...q[2]),P(v,low,side*b[4]),P(u,low,side*a[4]),cream);
+ Q(P(u,high,side*a[4]),P(v,high,side*b[4]),P(...q[3]),P(...p[3]),cream);
  }
- for(const a of [-2.18,2.28])for(const c of [-1.28,1.28])wheel(a,c);
- B(0,.88,0,6.6,.30,2.35,dark,true);
- // The front cab is distinct from the tall rectangular conversion.
- B(-2.25,1.18,0,2.42,.76,2.48,pink);
- B(-2.86,1.70,0,1.27,.42,2.48,cream);
- B(-1.92,2.30,0,1.75,1.58,2.42,cream);
- B(-2.81,2.45,0,.045,.92,2.09,glass);
- B(-2.84,2.45,0,.06,.93,.075,blackFallback());
+ Q(P(...p[3]),P(...q[3]),P(...q[4]),P(...p[4]),cream);
+ }
+ for(let i=0;i<sections.length-1;i++){
+ const a=sections[i],b=sections[i+1];
+ Q(P(a[0],a[3],-a[4]+.27),P(b[0],b[3],-b[4]+.27),P(b[0],b[3],b[4]-.27),P(a[0],a[3],a[4]-.27),cream);
+ }
+ // Front and rear end caps, curved windscreen following the rising nose.
+ for(const row of [sections[0],sections[sections.length-1]]){
+ const [u,bot,shoulder,top,w]=row;
+ Q(P(u,bot,-w+.15),P(u,bot,w-.15),P(u,1.55,w),P(u,1.55,-w),pink);
+ Q(P(u,1.55,-w),P(u,1.55,w),P(u,shoulder,w),P(u,shoulder,-w),cream);
+ Q(P(u,shoulder,-w),P(u,shoulder,w),P(u,top,w-.27),P(u,top,-w+.27),cream);
+ }
+ Q(P(-2.43,1.94,-.98),P(-2.43,1.94,.98),P(-1.94,2.86,.98),P(-1.94,2.86,-.98),glass);
+ Q(P(-2.435,1.94,-.035),P(-2.435,1.94,.035),P(-1.945,2.86,.035),P(-1.945,2.86,-.035),dark);
+ B(-1.14,2.25,0,.08,.85,2.31,dark);
  for(const side of [-1,1]){
-  B(-1.95,2.42,side*1.225,1.12,.83,.045,glass);
-  B(-1.17,1.56,side*1.27,.32,.07,.08,chrome);
-  B(-2.71,2.17,side*1.43,.28,.39,.14,dark);
+ B(-1.0,2.27,side*1.25,.99,.86,.055,dark);
+ B(-1.0,2.27,side*1.282,.87,.74,.027,glass);
+ B(-1.0,2.27,side*1.305,.045,.74,.025,cream);
+ B(-1.62,2.03,side*1.40,.22,.33,.13,dark);
+ B(-1.0,1.64,side*1.33,.26,.07,.05,chrome);
  }
- // High-top service conversion, cream upper body and pink skirt.
- B(.92,1.30,0,4.56,.98,2.53,pink);
- B(.92,2.42,-.98,4.56,1.30,.55,cream);
- B(.92,2.42,0,4.56,1.30,1.42,[.28,.25,.25]);
- B(.92,3.23,0,4.62,.35,2.57,cream);
- B(.92,3.45,0,4.36,.16,2.39,cream);
- B(3.21,2.39,0,.10,1.42,2.50,cream);
- // Recessed dark serving hatch, framed by cream pillars and a chrome counter.
- for(const a of [-1.13,2.96])B(a,2.41,1.20,.42,1.28,.22,cream);
- B(.91,2.44,.76,3.62,1.15,.07,dark);
- B(.91,1.83,1.36,3.70,.12,.42,chrome);
- B(.91,3.02,1.32,3.76,.13,.18,rose);
- B(.91,3.22,1.62,3.84,.12,.75,cream);
- // Striped awning fascia, menu boards and visible soft-serve equipment.
- for(let j=0;j<10;j++)B(-.80+j*.38,3.15,1.99,.19,.22,.055,pink);
- for(const a of [-.62,2.38]){
-  B(a,2.42,1.34,.34,.70,.055,cream);
-  for(let j=0;j<3;j++)B(a,2.62-j*.16,1.38,.23,.035,.025,rose);
+ B(0,.77,0,5.36,.32,1.68,dark);
+ // Real round tyres, inset hubs and separate wheel arches.
+ for(const u of axles)for(const side of [-1,1]){
+ const c=side*1.06,N=24;
+ const p=(rr,t,d)=>P(u+rr*Math.cos(t),.57+rr*Math.sin(t),c+d);
+ for(let j=0;j<N;j++){
+ const t=j*2*Math.PI/N,v=(j+1)*2*Math.PI/N;
+ Q(p(.57,t,-.24),p(.57,v,-.24),p(.57,v,.24),p(.57,t,.24),rubber);
+ for(const k of [-1,1]){
+ const d=k*.24;
+ Q(p(.57,t,d),p(.57,v,d),p(.29,v,d),p(.29,t,d),rubber);
+ T(p(0,0,d+k*.012),p(.29,t,d+k*.012),p(.29,v,d+k*.012),chrome);
+ T(p(0,0,d+k*.022),p(.12,t,d+k*.022),p(.12,v,d+k*.022),dark);
  }
- B(1.69,2.16,.87,.53,.62,.35,chrome);
- for(const a of [1.53,1.82])B(a,2.11,1.08,.075,.25,.10,dark);
- for(let j=0;j<3;j++)B(-.42+j*.29,2.00,1.05,.19,.26,.17,[.92,.77+j*.045,.55]);
- // Bumpers, registration plates, lights and trim.
- B(-3.53,.77,0,.19,.22,2.58,chrome);B(3.29,.77,0,.19,.22,2.58,chrome);
- B(-3.51,1.38,0,.055,.32,1.03,dark);
- for(let j=0;j<5;j++)B(-3.55,1.38,-.40+j*.20,.035,.23,.055,chrome);
+ }
+ }
+ // Hatch opens to a shallow, richly detailed service compartment.
+ B(.78,2.27,.52,2.10,.97,.08,dark);
+ B(.78,1.80,1.26,2.20,.12,.44,chrome);
+ B(.78,2.72,1.31,2.24,.09,.14,rose);
+ for(const u of [-.29,1.85])B(u,2.27,1.31,.09,.90,.08,rose);
+ B(.78,2.77,1.36,2.20,.09,.20,cream);
+ B(2.20,2.26,1.30,.35,.80,.07,dark);
+ B(2.20,2.26,1.35,.28,.70,.04,[.91,.86,.70]);
+ for(let k=0;k<5;k++)B(2.20,2.51-k*.11,1.38,.20,.028,.018,rose);
+ B(1.35,2.13,.83,.48,.58,.35,chrome);
+ for(const u of [1.24,1.44])B(u,2.08,1.03,.08,.25,.08,dark);
+ B(.10,2.37,.76,.88,.055,.24,cream);
+ for(let j=0;j<5;j++){
+ const col=[[.83,.27,.31],[.94,.76,.28],[.28,.56,.62],[.80,.82,.62],[.72,.34,.48]][j];
+ B(-.27+j*.18,2.48,.77,.12,.22,.13,col);
+ B(-.27+j*.18,2.61,.77,.08,.045,.08,cream);
+ }
+ for(let j=0;j<4;j++)B(-.18+j*.27,1.97,.98,.23,.20,.24,[.94,.78+j*.035,.57]);
+ B(.78,2.67,.91,1.95,.07,.12,light);
+ // Dark window and painted trim on the opposite side.
+ B(.79,2.27,-1.315,2.13,.94,.045,dark);
+ B(.79,2.27,-1.345,2.02,.82,.025,glass);
+ B(.79,2.27,-1.365,.055,.82,.025,cream);
+ // Period chrome bumpers, small grille and round headlights.
+ B(-2.99,.79,0,.15,.17,2.10,chrome);B(2.82,.79,0,.15,.17,2.12,chrome);
+ B(-2.962,1.23,0,.04,.31,.92,dark);
+ for(let j=0;j<5;j++)B(-2.99,1.11+j*.055,0,.025,.023,.81,chrome);
  for(const side of [-1,1]){
-  B(-3.53,1.48,side*.94,.075,.39,.41,light);
-  B(3.29,1.40,side*1.02,.075,.41,.24,rose);
-  B(.92,1.77,side*1.28,4.50,.085,.045,rose);
+ const c=side*.72;
+ for(let j=0;j<16;j++){
+ const t=j*Math.PI/8,v=(j+1)*Math.PI/8;
+ T(P(-2.99,1.42,c),P(-2.99,1.42+.20*Math.sin(t),c+.20*Math.cos(t)),P(-2.99,1.42+.20*Math.sin(v),c+.20*Math.cos(v)),light);
  }
- B(-3.65,.98,0,.04,.19,.64,cream);B(3.40,.98,0,.04,.19,.64,[.93,.71,.16]);
- // Large readable lettering on side and rear. The roof carries an original
- // stepped soft-serve cone silhouette, rather than a generic cube.
- signText('ICE SCREAM',x+.91,y+3.24,z+1.30,3.60,.33,1,rose);
- signText('ICE SCREAM',x+.92,y+2.48,z-1.27,3.85,.48,-1,rose);
- const cone=[.73,.48,.25];
- B(1.22,3.61,0,.76,.13,.76,rose);
- for(let j=0;j<6;j++){const width=.28+j*.105;B(1.22,3.78+j*.17,0,width,.17,width,cone)}
- for(let j=0;j<5;j++){const widths=[.99,.91,.70,.47,.25];B(1.22-.06*j,4.78+j*.18,0,widths[j],.18,widths[j],[.99,.95,.87]);}
- B(.98,5.65,0,.17,.18,.17,pink);
- // Separate interaction point in front of the hatch; the vehicle itself
- // is solid, so players cannot step through the counter.
- solids.push({x,z,w:6.8,d:2.65});
+ B(2.78,1.28,side*.87,.08,.26,.19,rose);
+ B(.1,1.55,side*1.32,5.0,.045,.035,rose);
+ }
+ B(-3.08,.96,0,.04,.16,.56,cream);B(2.91,.96,0,.04,.16,.56,[.90,.70,.18]);
+ // Original Ice Scream lettering, a period roof fascia and modest cone
+ // mounted near the front rather than towering over the whole vehicle.
+ B(.65,3.09,1.10,2.15,.30,.15,[.76,.82,.80]);
+ signText('ICE SCREAM',x+.65,y+3.09,z+1.19,1.98,.20,1,dark);
+ signText('COLD COMFORT',x+.25,y+1.29,z+1.345,3.28,.26,1,cream);
+ signText('ICE SCREAM',x+.35,y+1.28,z-1.345,3.10,.29,-1,cream);
+ const cone=[.76,.47,.24];
+ for(let j=0;j<5;j++){const w=.11+j*.065;B(-1.57,3.22+j*.09,.72,w,.09,w,cone)}
+ for(let j=0;j<4;j++){const w=[.43,.39,.28,.14][j];B(-1.57,3.67+j*.085,.72,w,.09,w,[.99,.86,.73])}
+ solids.push({x,z,w:5.9,d:2.66});
  // Rotate all authored geometry (including tyre triangles and lettering) and
  // collision rectangles about the parking centre, preserving ground height.
  for(const list of [blocks.slice(blockStart),solids.slice(solidStart)])for(const p of list){
@@ -547,8 +588,7 @@ function buildIceScream(){
   const dx=p.x-x,dz=p.z-z;p.x=x+dz;p.z=z-dx;
   if(p.w!==undefined&&p.d!==undefined)[p.w,p.d]=[p.d,p.w];
  }
- iceScreamStops.push({x:x+2.05,z:z-.91,baseY:y,label:'Ice Scream — ice cream van',kind:'ice-scream'});
- function blackFallback(){return dark}
+ iceScreamStops.push({x:x+2.05,z:z-.78,baseY:y,label:'Ice Scream — ice cream van',kind:'ice-scream'});
 }
 buildIceScream();
 
