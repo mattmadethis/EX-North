@@ -16,7 +16,19 @@ function say(s){notice=s;noticeTime=3}
 function sprint(){energy=Math.max(0,energy-1)}
 function refill(){energy=100;say('Energy restored');}
 function tick(p,dt){cooldown=Math.max(0,cooldown-dt);grace=Math.max(0,grace-dt);noticeTime=Math.max(0,noticeTime-dt);spawnClock-=dt;sheep=sheep.filter(s=>dist(s,p)<85&&s.goat===goatZone(s));if(spawnClock<=0){spawnClock=1.4;if(sheep.length<7&&!safe(p)){for(let i=0;i<12;i++){const a=Math.random()*Math.PI*2,r=16+Math.random()*30,x=p.x+Math.cos(a)*r,z=p.z+Math.sin(a)*r,q={x,z};if(!safe(q)&&rural(q)&&canMove(x,z)&&pathDistance(x,z)>4&&Math.abs(surface(x,z)-surface(p.x,p.z))<8&&sheep.every(s=>dist(s,q)>8)){sheep.push({x,z,goat:goatZone(q),homeX:x,homeZ:z,angle:a,phase:Math.random()*6.28,angry:false,feral:Math.random()<.15,chaseTime:0});break}}}}
-let danger=false,hit=false,goatDanger=false;for(const s of sheep){let d=dist(s,p);const wasAngry=s.angry;const trigger=s.feral?14:3.5,release=s.feral?27:10;s.chaseTime=wasAngry?s.chaseTime+dt:0;s.angry=!safe(p)&&grace<=0&&(wasAngry?d<release&&s.chaseTime<(s.feral?18:7):d<trigger);if(wasAngry&&!s.angry){s.rest=3;s.chaseTime=0} s.rest=Math.max(0,(s.rest||0)-dt);if(s.rest>0)s.angry=false;danger||=s.angry;goatDanger||=s.angry&&s.goat;let a=s.angry?Math.atan2(p.z-s.z,p.x-s.x):s.angle+Math.sin(s.phase)*.35;let speed=s.angry?(s.feral?5.4:4.5):.65;s.phase+=dt*2.4;const nx=s.x+Math.cos(a)*speed*dt,nz=s.z+Math.sin(a)*speed*dt;if(!safe({x:nx,z:nz})&&canMove(nx,nz)&&Math.abs(surface(nx,nz)-surface(s.x,s.z))<=.5){s.x=nx;s.z=nz;s.angle=a}else{s.angle+=dt*3}if(!s.angry&&Math.hypot(s.x-s.homeX,s.z-s.homeZ)>9)s.angle=Math.atan2(s.homeZ-s.z,s.homeX-s.x);d=dist(s,p);if(s.angry&&d<1.15&&Math.abs(p.feet-surface(s.x,s.z))<.85&&cooldown<=0){energy=Math.max(0,energy-10);cooldown=1.5;hit=true;say((s.goat?'Goat':'Sheep')+' attack! −10 energy');s.x-=Math.cos(a)*.5;s.z-=Math.sin(a)*.5;}}
+let danger=false,hit=false,goatDanger=false;for(const s of sheep){let d=dist(s,p);const wasAngry=s.angry;const trigger=s.feral?14:3.5,release=s.feral?27:10;s.chaseTime=wasAngry?s.chaseTime+dt:0;s.angry=!safe(p)&&grace<=0&&(wasAngry?d<release&&s.chaseTime<(s.feral?18:7):d<trigger);if(wasAngry&&!s.angry){s.rest=3;s.chaseTime=0} s.rest=Math.max(0,(s.rest||0)-dt);if(s.rest>0)s.angry=false;danger||=s.angry;goatDanger||=s.angry&&s.goat;// Choose occasional wandering headings, not a cumulative turn each frame.
+s.turnTimer=(s.turnTimer??0)-dt;
+if(s.angry){s.targetAngle=Math.atan2(p.z-s.z,p.x-s.x);s.blockedTime=0}
+else if(Math.hypot(s.x-s.homeX,s.z-s.homeZ)>9){s.targetAngle=Math.atan2(s.homeZ-s.z,s.homeX-s.x)}
+else if(s.turnTimer<=0){s.turnTimer=5+Math.random()*7;s.targetAngle=s.angle+(Math.random()-.5)*1.1;s.grazing=Math.random()<.32}
+const target=s.targetAngle??s.angle,delta=Math.atan2(Math.sin(target-s.angle),Math.cos(target-s.angle)),turnRate=s.angry?5:1.1;
+s.angle+=Math.max(-turnRate*dt,Math.min(turnRate*dt,delta));
+let a=s.angle;
+s.phase+=dt*2.4;
+const speed=s.angry?(s.feral?5.4:4.5):s.grazing?0:.65;
+const nx=s.x+Math.cos(a)*speed*dt,nz=s.z+Math.sin(a)*speed*dt;
+if(speed>0){if(!safe({x:nx,z:nz})&&canMove(nx,nz)&&Math.abs(surface(nx,nz)-surface(s.x,s.z))<=.5){s.x=nx;s.z=nz;s.blockedTime=0}else if(!s.angry){s.blockedTime=(s.blockedTime||0)+dt;if(s.blockedTime>.7){s.targetAngle=s.angle+(Math.random()<.5?-1:1)*(1.3+Math.random()*.9);s.turnTimer=5+Math.random()*4;s.blockedTime=0}}}
+d=dist(s,p);if(s.angry&&d<1.15&&Math.abs(p.feet-surface(s.x,s.z))<.85&&cooldown<=0){energy=Math.max(0,energy-10);cooldown=1.5;hit=true;say((s.goat?'Goat':'Sheep')+' attack! −10 energy');s.x-=Math.cos(a)*.5;s.z-=Math.sin(a)*.5;}}
 return {danger,goatDanger,hit,dead:energy<=0}}
 // Lundy-style sculpted livestock, rotated as complete meshes rather than
 // expanding axis-aligned boxes when an animal changes direction.
@@ -33,13 +45,13 @@ function geometry(){return sheep.flatMap(s=>{
  }
  part(0,.88,0,.66,.70,1.35,wool);
  if(!goat){part(0,1.05,0,.78,.48,1.18,wool);part(0,.77,-.47,.72,.54,.45,wool)}
- const graze=!s.angry&&Math.sin(s.phase*.19)<-.55;
+ const graze=!s.angry&&!!s.grazing;
  part(0,graze?.54:1.04,.72,.34,.45,.40,face);
  part(0,graze?.36:.94,.94,.32,.23,.26,face);
  for(const side of [-1,1]){
  part(side*.24,graze?.70:1.19,.73,.23,.12,.16,face);
  if(goat){part(side*.22,graze?.83:1.34,.67,.10,.27,.10,horn);part(side*.28,graze?.99:1.49,.61,.09,.12,.15,horn)}
- for(const end of [-1,1]){const swing=Math.sin(s.phase*(s.angry?5:3)+side*end*Math.PI/2)*(s.angry?.18:.08);part(side*.23,.30,end*.46+swing,.13,.57,.14,face);part(side*.23,.07,end*.46+swing,.16,.14,.18,hoof)}
+ for(const end of [-1,1]){const swing=graze?0:Math.sin(s.phase*(s.angry?5:3)+side*end*Math.PI/2)*(s.angry?.18:.08);part(side*.23,.30,end*.46+swing,.13,.57,.14,face);part(side*.23,.07,end*.46+swing,.16,.14,.18,hoof)}
  part(side*.176,graze?.59:1.12,.81,.034,.065,.065,s.angry?[1,.12,.08]:[.12,.10,.09]);
  }
  part(0,.90,-.76,.12,.31,.13,face);
