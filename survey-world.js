@@ -443,8 +443,8 @@ function buildIlfracombeLandmark(){
  for(const px of [-5.5,5.5])for(const pz of [11.2,15.3])B(px,2.15,pz,.18,4.3,.18,edge);
  B(0,4.35,13.25,12,.24,7.1,edge);B(0,4.55,13.25,11.4,.12,6.7,creamWarm);
  B(0,4.53,16.77,11.6,.70,.16,charcoal);signText('LANDMARK THEATRE',x,y+4.53,z+16.87,10.9,.51,1,[.94,.91,.78]);
- // A surfaced pedestrian link joins the arcade frontage to the foyer.
- const pathStart=x+17.1,pathEnd=arcade.x;block((pathStart+pathEnd)/2,y+.035,z+15,pathEnd-pathStart,.07,5,paving);
+ // Use the existing continuous plaza terrain in front of the bus shelter.
+
 }
 // ICE KREAM: a parked, side-serving British seaside van. All dimensions
 // use the same local grade as the theatre and the relocated bus shelter.
