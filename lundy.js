@@ -14,17 +14,19 @@ for(const [r,c,str] of rows)for(let i=0;i<str.length;i++)grid[r][c+i]=str.charCo
 const spacing=7, cx=21,cz=52,cell=1;
 const world=(c,r)=>[(c-cx)*spacing,(r-cz)*spacing];
 function elevation(x,z){const u=x/spacing+cx,v=z/spacing+cz,c=Math.floor(u),r=Math.floor(v),a=u-c,b=v-r;const get=(i,j)=>grid[j]?.[i]??-2.4;return get(c,r)*(1-a)*(1-b)+get(c+1,r)*a*(1-b)+get(c,r+1)*(1-a)*b+get(c+1,r+1)*a*b}
-const landing=world(34.15,91.8), village=world(25,86),pier={x:landing[0]+9,z:landing[1]};
-const route=[landing,world(32.5,91),world(31,90),world(31,88.5),world(29,87.5),world(27,88),world(24.8,86.8),world(24.2,84),world(23.8,81),world(23.5,78),world(23,74),world(20,72),world(21,63),world(23,52),world(23,44),world(20,33),world(17,23),world(15,13),world(12,7)];
+const landing=world(34.15,91.8), village=world(19,83),pier={x:landing[0]+9,z:landing[1]};
+const route=[landing,world(32.5,91),world(31,90),world(31,88.5),world(29,87.5),world(27,88),world(25,89),world(22,88.5),world(19,87),world(19,83),world(19,80),world(19,77),world(20,72),world(21,63),world(23,52),world(23,44),world(20,33),world(17,23),world(15,13),world(12,7)];
 // Smooth traversable route from the landing: maintain a consistent grade
 // even where coarse OS samples straddle the steep coastal slope.
 const natural=(x,z)=>Math.max(-.1,elevation(x,z)*.175);
 const approach=[ [landing[0]+11,landing[1]], [landing[0]+3,landing[1]], ...route];
-const grades=[1.22];for(let i=1;i<approach.length;i++){const [x,z]=approach[i],a=approach[i-1],d=Math.hypot(x-a[0],z-a[1]);grades.push(Math.max(.5,Math.min(grades[i-1]+d*.12,Math.max(grades[i-1]-d*.12,natural(x,z)))))}
+const grades=[1.22];for(let i=1;i<approach.length;i++){const [x,z]=approach[i],a=approach[i-1],d=Math.hypot(x-a[0],z-a[1]);grades.push(Math.max(.5,Math.min(grades[i-1]+d*.28,Math.max(grades[i-1]-d*.28,natural(x,z)))))}
+ // Backward pass limits sudden changes as the trail joins the plateau.
+ for(let i=grades.length-2;i>1;i--){const d=Math.hypot(approach[i][0]-approach[i+1][0],approach[i][1]-approach[i+1][1]);grades[i]=Math.min(grades[i],grades[i+1]+d*.28)}
 function pathHeight(x,z){let best=Infinity,h=0;for(let i=1;i<approach.length;i++){const a=approach[i-1],b=approach[i],dx=b[0]-a[0],dz=b[1]-a[1],t=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz))),d=Math.hypot(x-a[0]-t*dx,z-a[1]-t*dz);if(d<best){best=d;h=grades[i-1]+t*(grades[i]-grades[i-1])}}if(best>9)return null;const t=Math.max(0,Math.min(1,(best-3.5)/5.5));return h*(1-t)+natural(x,z)*t}
 function baseHill(x,z){return pathHeight(x,z)??natural(x,z)}
 function hill(x,z){let h=baseHill(x,z);for(const p of pads){const dx=Math.abs(x-p.x)-p.w/2,dz=Math.abs(z-p.z)-p.d/2,d=Math.max(dx,dz);if(d<=0)return p.y;if(d<2.5){const t=d/2.5;h=p.y*(1-t)+h*t}}return h}
-function sitePad(x,z,w,d){const samples=[];for(const a of [-1,0,1])for(const b of [-1,0,1])samples.push(baseHill(x+a*w/2,z+b*d/2));samples.sort((a,b)=>a-b);const y=Math.max(.5,Math.round(samples[4]*2)/2);const p={x,z,w:w+1.4,d:d+1.4,y};pads.push(p);return y}
+function sitePad(x,z,w,d){const samples=[];for(const a of [-1,0,1])for(const b of [-1,0,1])samples.push(natural(x+a*w/2,z+b*d/2));samples.sort((a,b)=>a-b);const y=Math.max(.5,Math.round(samples[4]*2)/2);const p={x,z,w:w+1.4,d:d+1.4,y};pads.push(p);return y}
 // Render the same stepped terrain sampled by physics; smaller cells and
 // half-unit quantisation allow the shared mainland step/jump limits.
 function surface(x,z){return Math.round(hill(Math.floor(x/cell)*cell+cell/2,Math.floor(z/cell)*cell+cell/2)*2)/2}
@@ -45,7 +47,7 @@ function light(x,z,h=12){const y=sitePad(x,z,4.6,4.6),r=2.2;box(x,y-.18,z,4.6,.3
 // Village layout interpreted from the supplied aerial references. Keep the
 // landing climb undeveloped, with the settlement clustered on the plateau.
 const at=(c,r)=>world(c,r);
-const tavern=at(25.8,83.8),stores=at(22.7,80.4),barn=at(22,77.8),church=at(27.3,87.1),government=at(30,84),school=at(32,86.2);
+const tavern=at(20.15,82.8),stores=at(17.9,80.3),barn=at(17.65,77.7),church=at(21.1,86.1),government=at(23,82.7),school=at(23.1,85.2);
 const stone=[.62,.60,.54],slate=[.23,.27,.29],trim=[.83,.82,.75];
 function lettering(label,x,y,z,width){const c=document.createElement('canvas');c.width=512;c.height=64;const g=c.getContext('2d');g.font='bold 42px Arial';g.textAlign='center';g.textBaseline='middle';g.fillStyle='white';g.fillText(label,256,32,500);const pixels=g.getImageData(0,0,512,64).data,scale=width/512;for(let j=0;j<64;j+=2){for(let i=0;i<512;){if(pixels[(j*512+i)*4+3]<128){i++;continue}let k=i+1;while(k<512&&pixels[(j*512+k)*4+3]>=128)k++;const l=x+(i-256)*scale,h=x+(k-256)*scale,v=y+(32-j)*scale;quad([l,v,z],[h,v,z],[h,v-2*scale,z],[l,v-2*scale,z],trim);i=k}}}
 function facade(x,z,w,d,h,name){cottage(x,z,w,d,h,stone);const y=surface(x,z);box(x,y+2.28,z+d/2+.14,w*.75,.46,.10,[.22,.25,.23]);lettering(name,x,y+2.30,z+d/2+.20,w*.70);
@@ -53,7 +55,7 @@ if(h>4)for(const dx of [-w*.32,0,w*.32]){box(x+dx,y+h-.85,z+d/2+.04,.95,1.15,.10
 facade(...tavern,8.4,5.4,5.1,'MARISCO TAVERN');
 facade(...stores,5.8,4.7,3.5,'GENERAL STORES');
 cottage(...barn,7,9,4.4,[.53,.52,.48]);
-for(const [c,r,w,d] of [[20.5,82.6,8,4.2],[19.7,84.1,7,4.2],[23.2,85.3,4.4,5.1],[24.1,78.6,4.2,5.7]]){const [x,z]=at(c,r);if(pathDist(x,z)>Math.hypot(w,d)/2+2.5&&edge(x,z)>5)cottage(x,z,w,d,3.6,stone)}
+for(const [c,r,w,d] of [[16.5,82.4,8,4.2],[16.4,83.7,7,4.2],[17.5,85.3,4.4,5.1],[20.6,78.6,4.2,5.7]]){const [x,z]=at(c,r);if(pathDist(x,z)>Math.hypot(w,d)/2+2.5&&edge(x,z)>5)cottage(x,z,w,d,3.6,stone)}
 cottage(...government,4.7,7,4.5,[.77,.75,.67]);cottage(...school,4.3,6,3.5,stone);
 // St Helen's: grey granite nave, smaller chancel, tall square crenellated
 // tower and Gothic lancet glazing. Modelled from exterior references.
