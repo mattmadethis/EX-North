@@ -3,12 +3,12 @@ import {rows} from './lundy-dem.js';
 // Independent island scene. OS Terrain 50 based island with interpreted walking routes.
 const canvas=document.querySelector('#view'),gl=canvas.getContext('webgl',{antialias:true});
 if(!gl){document.querySelector('#intro p').textContent='WebGL is unavailable on this browser.';throw Error('WebGL unavailable')}
-const V=`attribute vec3 p;attribute vec3 c;uniform mat4 vp;uniform vec3 eye;varying vec3 color;varying float dist;void main(){gl_Position=vp*vec4(p,1.);color=c;dist=distance(eye,p);}`;
-const F=`precision mediump float;varying vec3 color;varying float dist;void main(){gl_FragColor=vec4(mix(color,vec3(.57,.73,.76),smoothstep(120.,650.,dist)),1.);}`;
+const V=`attribute vec3 p;attribute vec3 c;uniform mat4 vp;uniform vec3 eye;varying vec3 color;varying vec3 worldPos;varying float dist;void main(){gl_Position=vp*vec4(p,1.);color=c;worldPos=p;dist=distance(eye,p);}`;
+const F=`precision mediump float;varying vec3 color;varying vec3 worldPos;varying float dist;float hash(vec3 p){return fract(sin(dot(p,vec3(12.9898,78.233,37.719)))*4375.8545);}void main(){float grain=hash(floor(worldPos*19.));float fleck=hash(floor(worldPos*4.));float detail=(grain-.5)*.12+(fleck-.5)*.09;float fade=1.-smoothstep(30.,130.,dist);vec3 textured=color*(1.+detail*fade);gl_FragColor=vec4(mix(textured,vec3(.57,.73,.76),smoothstep(120.,650.,dist)),1.);}`;
 function shader(type,src){const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s}
 const program=gl.createProgram();gl.attachShader(program,shader(gl.VERTEX_SHADER,V));gl.attachShader(program,shader(gl.FRAGMENT_SHADER,F));gl.linkProgram(program);gl.useProgram(program);gl.enable(gl.DEPTH_TEST);
 const pLoc=gl.getAttribLocation(program,'p'),cLoc=gl.getAttribLocation(program,'c'),vp=gl.getUniformLocation(program,'vp'),eye=gl.getUniformLocation(program,'eye');
-const verts=[],solids=[];
+const verts=[],solids=[],pads=[];
 const grid=Array.from({length:105},()=>new Float32Array(47).fill(-2.4));
 for(const [r,c,str] of rows)for(let i=0;i<str.length;i++)grid[r][c+i]=str.charCodeAt(i)===33?-2.4:(str.charCodeAt(i)-33)*1.6;
 const spacing=7, cx=21,cz=52,cell=1;
@@ -22,7 +22,9 @@ const natural=(x,z)=>Math.max(-.1,elevation(x,z)*.175);
 const approach=[ [landing[0]+11,landing[1]], [landing[0]+3,landing[1]], ...route];
 const grades=[1.22];for(let i=1;i<approach.length;i++){const [x,z]=approach[i],a=approach[i-1],d=Math.hypot(x-a[0],z-a[1]);grades.push(Math.max(.5,Math.min(grades[i-1]+d*.12,Math.max(grades[i-1]-d*.12,natural(x,z)))))}
 function pathHeight(x,z){let best=Infinity,h=0;for(let i=1;i<approach.length;i++){const a=approach[i-1],b=approach[i],dx=b[0]-a[0],dz=b[1]-a[1],t=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz))),d=Math.hypot(x-a[0]-t*dx,z-a[1]-t*dz);if(d<best){best=d;h=grades[i-1]+t*(grades[i]-grades[i-1])}}if(best>9)return null;const t=Math.max(0,Math.min(1,(best-3.5)/5.5));return h*(1-t)+natural(x,z)*t}
-function hill(x,z){return pathHeight(x,z)??natural(x,z)}
+function baseHill(x,z){return pathHeight(x,z)??natural(x,z)}
+function hill(x,z){let h=baseHill(x,z);for(const p of pads){const dx=Math.abs(x-p.x)-p.w/2,dz=Math.abs(z-p.z)-p.d/2,d=Math.max(dx,dz);if(d<=0)return p.y;if(d<2.5){const t=d/2.5;h=p.y*(1-t)+h*t}}return h}
+function sitePad(x,z,w,d){const samples=[];for(const a of [-1,0,1])for(const b of [-1,0,1])samples.push(baseHill(x+a*w/2,z+b*d/2));samples.sort((a,b)=>a-b);const y=Math.max(.5,Math.round(samples[4]*2)/2);const p={x,z,w:w+1.4,d:d+1.4,y};pads.push(p);return y}
 // Render the same stepped terrain sampled by physics; smaller cells and
 // half-unit quantisation allow the shared mainland step/jump limits.
 function surface(x,z){return Math.round(hill(Math.floor(x/cell)*cell+cell/2,Math.floor(z/cell)*cell+cell/2)*2)/2}
@@ -33,11 +35,13 @@ function quad(a,b,c,d,col){tri(a,b,c,col);tri(a,c,d,col)}
 function box(x,y,z,w,h,d,col,solid=false){const X=x-w/2,Y=y-h/2,Z=z-d/2,A=x+w/2,B=y+h/2,C=z+d/2;quad([X,B,Z],[A,B,Z],[A,B,C],[X,B,C],col);for(const [a,b,c,d,k] of [[[X,Y,Z],[X,B,Z],[X,B,C],[X,Y,C],.76],[[A,Y,Z],[A,Y,C],[A,B,C],[A,B,Z],.87],[[X,Y,Z],[A,Y,Z],[A,B,Z],[X,B,Z],.71],[[X,Y,C],[X,B,C],[A,B,C],[A,Y,C],.92]])quad(a,b,c,d,col.map(v=>v*k));if(solid)solids.push({x,z,w,d})}
 const rock=[.48,.46,.40],grass=[.35,.47,.30],sand=[.77,.69,.49],track=[.59,.54,.42];
 function pathDist(x,z){let d=Infinity;for(let i=1;i<route.length;i++){const a=route[i-1],b=route[i],dx=b[0]-a[0],dz=b[1]-a[1],t=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz)));d=Math.min(d,Math.hypot(x-a[0]-dx*t,z-a[1]-dz*t))}return d}
-for(let x=-147;x<182;x+=cell)for(let z=-364;z<371;z+=cell){const X=x+cell/2,Z=z+cell/2,h=surface(X,Z);if(h<=.1)continue;const e=edge(X,Z),noise=.94+.075*Math.sin(X*1.79+Z*.87);const col=(pathDist(X,Z)<2.1?track:h<3.3&&Z>240?sand:e<10?rock:grass).map(v=>v*noise);box(X,h/2,Z,cell,h,cell,col)}
 quad([-1600,-.08,-1600],[1600,-.08,-1600],[1600,-.08,1600],[-1600,-.08,1600],[.19,.39,.49]);
 for(let i=0;i<110;i++){const x=Math.sin(i*79.3)*480,z=Math.cos(i*19.7)*620;if(!land(x,z)){const w=4+6*(i%4);quad([x,0,z],[x+w,0,z+.2],[x+w,0,z+.48],[x,0,z+.28],[.38,.57,.62])}}
-function cottage(x,z,w,d,h=4,col=[.76,.73,.65]){const y=surface(x,z);box(x,y+h/2,z,w,h,d,col,true);const roof=[.23,.27,.28],a=x-w/2-.22,b=x+w/2+.22,c=z-d/2-.24,e=z+d/2+.24;quad([a,y+h,c],[x,y+h+1.7,c],[x,y+h+1.7,e],[a,y+h,e],roof);quad([x,y+h+1.7,c],[b,y+h,c],[b,y+h,e],[x,y+h+1.7,e],roof);tri([a,y+h,e],[b,y+h,e],[x,y+h+1.7,e],col);tri([a,y+h,c],[x,y+h+1.7,c],[b,y+h,c],col);box(x,y+1,z+d/2+.04,1,2,.10,[.22,.20,.17]);for(const a of [-w*.3,w*.3])box(x+a,y+2.4,z+d/2+.045,1,1.1,.1,[.13,.23,.27]);box(x+w*.25,y+h+1.3,z-.6,.65,2,.65,rock)}
-function light(x,z,h=12){const y=surface(x,z),r=2.2;for(let i=0;i<12;i++){const a=i*Math.PI/6,b=(i+1)*Math.PI/6;quad([x+r*Math.cos(a),y,z+r*Math.sin(a)],[x+r*Math.cos(b),y,z+r*Math.sin(b)],[x+1.65*Math.cos(b),y+h,z+1.65*Math.sin(b)],[x+1.65*Math.cos(a),y+h,z+1.65*Math.sin(a)],[.82,.81,.73])}box(x,y+h+.2,z,4.0,.4,4.0,rock);box(x,y+h+1.1,z,2.65,1.4,2.65,[.18,.31,.34]);box(x,y+h+2,z,3.2,.4,3.2,[.25,.29,.29]);solids.push({x,z,w:4.4,d:4.4})}
+function cottage(x,z,w,d,h=4,col=[.76,.73,.65]){const y=sitePad(x,z,w,d);const base=[.43,.42,.39];box(x,y-.25,z,w+.16,.5,d+.16,base);box(x,y+h/2,z,w,h,d,col,true);
+for(const side of [-1,1]){for(let row=0;row<3;row++)for(let j=0;j<Math.floor(w/.65);j++){const xx=x-w/2+.36+j*.65;const tint=.85+.12*Math.sin(j*17+row*9);box(xx,y+.12+row*.18,z+side*(d/2+.012),.59,.15,.025,base.map(v=>v*tint))}}
+const roof=[.23,.27,.28],a=x-w/2-.22,b=x+w/2+.22,c=z-d/2-.24,e=z+d/2+.24;quad([a,y+h,c],[x,y+h+1.7,c],[x,y+h+1.7,e],[a,y+h,e],roof);quad([x,y+h+1.7,c],[b,y+h,c],[b,y+h,e],[x,y+h+1.7,e],roof);tri([a,y+h,e],[b,y+h,e],[x,y+h+1.7,e],col);tri([a,y+h,c],[x,y+h+1.7,c],[b,y+h,c],col);box(x,y+1,z+d/2+.025,1.22,2.18,.08,[.60,.58,.52]);box(x,y+1,z+d/2+.075,1,2,.08,[.22,.20,.17]);for(const a of [-w*.3,w*.3]){box(x+a,y+2.4,z+d/2+.025,1.2,1.3,.08,[.64,.62,.56]);box(x+a,y+2.4,z+d/2+.08,1,1.1,.08,[.13,.23,.27]);box(x+a,y+2.4,z+d/2+.13,.06,1.1,.03,[.73,.72,.66]);box(x+a,y+1.8,z+d/2+.10,1.25,.12,.22,base)}
+for(let i=1;i<8;i++){const t=i/8;for(const side of [-1,1]){const xx=x+side*(w/2+.22)*t,yy=y+h+1.7*(1-t)+.018;quad([xx-.018,yy,c],[xx+.018,yy,c],[xx+.018,yy,e],[xx-.018,yy,e],[.17,.20,.22])}}box(x+w*.25,y+h+1.3,z-.6,.65,2,.65,rock)}
+function light(x,z,h=12){const y=sitePad(x,z,4.6,4.6),r=2.2;box(x,y-.18,z,4.6,.36,4.6,[.47,.45,.42]);for(let i=0;i<12;i++){const a=i*Math.PI/6,b=(i+1)*Math.PI/6;quad([x+r*Math.cos(a),y,z+r*Math.sin(a)],[x+r*Math.cos(b),y,z+r*Math.sin(b)],[x+1.65*Math.cos(b),y+h,z+1.65*Math.sin(b)],[x+1.65*Math.cos(a),y+h,z+1.65*Math.sin(a)],[.82,.81,.73])}box(x,y+h+.2,z,4.0,.4,4.0,rock);box(x,y+h+1.1,z,2.65,1.4,2.65,[.18,.31,.34]);box(x,y+h+2,z,3.2,.4,3.2,[.25,.29,.29]);solids.push({x,z,w:4.4,d:4.4})}
 // Buildings and paths interpreted from the supplied island map.
 const at=(c,r)=>world(c,r);
 function house(c,r,w,d,h=4,col){const [x,z]=at(c,r);const clearance=Math.hypot(w,d)/2+2.8;if(pathDist(x,z)>=clearance){cottage(x,z,w,d,h,col);return}for(let q=2;q<=18;q+=2)for(const side of [-1,1]){const xx=x+side*q;if(pathDist(xx,z)>=clearance&&edge(xx,z)>clearance){cottage(xx,z,w,d,h,col);return}}}
@@ -46,6 +50,9 @@ const [churchX,churchZ]=at(25.5,89);cottage(churchX,churchZ,7,10,4.5,rock);box(c
 const old=at(17,81),north=at(12,7),south=at(27,96),castle=at(32,94),tib=at(27,36);
 light(...old,14);light(...north,11);light(...south,8);cottage(...castle,8,7,5,rock);cottage(...tib,5,4,3,rock);
 for(const rr of [30,50,69]){const z=world(0,rr)[1];for(let x=-140;x<160;x+=3){if(!land(x,z)||edge(x,z)<5||pathDist(x,z)<4)continue;box(x,surface(x,z)+.42,z,2.9,.84,.75,rock,true)}}
+// Generate terrain after building pads have been registered: rendering and
+// player collision now sample identical flattened sites.
+for(let x=-147;x<182;x+=cell)for(let z=-364;z<371;z+=cell){const X=x+cell/2,Z=z+cell/2,h=surface(X,Z);if(h<=.1)continue;const e=edge(X,Z),pd=pathDist(X,Z),patch=Math.sin(X*.19+Z*.11)*Math.cos(Z*.13-X*.07),noise=.96+.065*Math.sin(X*1.79+Z*.87)+.06*patch;const pad=pads.some(p=>Math.abs(X-p.x)<=p.w/2&&Math.abs(Z-p.z)<=p.d/2);const near=Math.hypot(X-village[0],Z-village[1])<35;const base=pad?[.59,.56,.48]:pd<2.1?track:h<3.3&&Z>240?sand:e<10?rock:near?[.43,.49,.31]:grass;const col=base.map(v=>Math.max(0,Math.min(1,v*noise)));box(X,h/2,Z,cell,h,cell,col)}
 // A low landing jetty, gangway and the Oldenburg waiting in the bay.
 box(pier.x-3,.55,pier.z,12,1.1,5.5,rock);box(pier.x-3,1.15,pier.z,12,.14,5.5,[.60,.57,.49]);
 for(const z of [pier.z-2.3,pier.z+2.3])for(let x=pier.x-8;x<pier.x+3;x+=3)box(x,1.65,z,.18,.9,.18,[.20,.22,.23]);
