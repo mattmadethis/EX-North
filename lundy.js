@@ -18,10 +18,10 @@ const landing=world(34.15,91.8), village=world(25,86),pier={x:landing[0]+9,z:lan
 const route=[landing,world(32.5,91),world(31,90),world(31,88.5),world(29,87.5),world(27,88),village,world(23,80),world(20,72),world(21,63),world(23,52),world(23,44),world(20,33),world(17,23),world(15,13),world(12,7)];
 // Smooth traversable route from the landing: maintain a consistent grade
 // even where coarse OS samples straddle the steep coastal slope.
-const natural=(x,z)=>Math.max(-.1,elevation(x,z)*.25);
-const approach=[ [landing[0]+11,landing[1]], [landing[0]+3,landing[1]], ...route.slice(0,7)];
-const grades=[1.22];for(let i=1;i<approach.length;i++){const [x,z]=approach[i],a=approach[i-1],d=Math.hypot(x-a[0],z-a[1]);grades.push(Math.max(.5,Math.min(grades[i-1]+d*.20,Math.max(grades[i-1]-d*.20,natural(x,z)))))}
-function pathHeight(x,z){let best=Infinity,h=0;for(let i=1;i<approach.length;i++){const a=approach[i-1],b=approach[i],dx=b[0]-a[0],dz=b[1]-a[1],t=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz))),d=Math.hypot(x-a[0]-t*dx,z-a[1]-t*dz);if(d<best){best=d;h=grades[i-1]+t*(grades[i]-grades[i-1])}}if(best>7)return null;const t=Math.max(0,Math.min(1,(best-2.6)/4.4));return h*(1-t)+natural(x,z)*t}
+const natural=(x,z)=>Math.max(-.1,elevation(x,z)*.175);
+const approach=[ [landing[0]+11,landing[1]], [landing[0]+3,landing[1]], ...route];
+const grades=[1.22];for(let i=1;i<approach.length;i++){const [x,z]=approach[i],a=approach[i-1],d=Math.hypot(x-a[0],z-a[1]);grades.push(Math.max(.5,Math.min(grades[i-1]+d*.12,Math.max(grades[i-1]-d*.12,natural(x,z)))))}
+function pathHeight(x,z){let best=Infinity,h=0;for(let i=1;i<approach.length;i++){const a=approach[i-1],b=approach[i],dx=b[0]-a[0],dz=b[1]-a[1],t=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz))),d=Math.hypot(x-a[0]-t*dx,z-a[1]-t*dz);if(d<best){best=d;h=grades[i-1]+t*(grades[i]-grades[i-1])}}if(best>9)return null;const t=Math.max(0,Math.min(1,(best-3.5)/5.5));return h*(1-t)+natural(x,z)*t}
 function hill(x,z){return pathHeight(x,z)??natural(x,z)}
 // Render the same stepped terrain sampled by physics; smaller cells and
 // half-unit quantisation allow the shared mainland step/jump limits.
@@ -40,7 +40,7 @@ function cottage(x,z,w,d,h=4,col=[.76,.73,.65]){const y=surface(x,z);box(x,y+h/2
 function light(x,z,h=12){const y=surface(x,z),r=2.2;for(let i=0;i<12;i++){const a=i*Math.PI/6,b=(i+1)*Math.PI/6;quad([x+r*Math.cos(a),y,z+r*Math.sin(a)],[x+r*Math.cos(b),y,z+r*Math.sin(b)],[x+1.65*Math.cos(b),y+h,z+1.65*Math.sin(b)],[x+1.65*Math.cos(a),y+h,z+1.65*Math.sin(a)],[.82,.81,.73])}box(x,y+h+.2,z,4.0,.4,4.0,rock);box(x,y+h+1.1,z,2.65,1.4,2.65,[.18,.31,.34]);box(x,y+h+2,z,3.2,.4,3.2,[.25,.29,.29]);solids.push({x,z,w:4.4,d:4.4})}
 // Buildings and paths interpreted from the supplied island map.
 const at=(c,r)=>world(c,r);
-function house(c,r,w,d,h=4,col){const [x,z]=at(c,r);cottage(x,z,w,d,h,col)}
+function house(c,r,w,d,h=4,col){const [x,z]=at(c,r);const clearance=Math.hypot(w,d)/2+2.8;if(pathDist(x,z)>=clearance){cottage(x,z,w,d,h,col);return}for(let q=2;q<=18;q+=2)for(const side of [-1,1]){const xx=x+side*q;if(pathDist(xx,z)>=clearance&&edge(xx,z)>clearance){cottage(xx,z,w,d,h,col);return}}}
 for(const [c,r,w,d] of [[24,85,8,6],[25.8,85,7,6],[24,87,8,6],[26.5,86,8,6],[27,88,7,5]])house(c,r,w,d);
 const [churchX,churchZ]=at(25.5,89);cottage(churchX,churchZ,7,10,4.5,rock);box(churchX,surface(churchX,churchZ)+5,churchZ,3.6,10,3.6,rock,true);
 const old=at(17,81),north=at(12,7),south=at(27,96),castle=at(32,94),tib=at(27,36);
