@@ -32,8 +32,7 @@ float glint=pow(max(0.,dot(reflect(-sunDir,wn),v)),38.);
 vec3 waterColor=reflected+sunTint*glint*.30*sunPower;
 gl_FragColor=vec4(mix(waterColor,fog,smoothstep(nearFog,farFog,depth)),1.);return;
 }
-if(mat>8.5){gl_FragColor=vec4(mix(fog,base,.22),.30);return;}
-else if(mat>7.5){
+if(mat>7.5){
 vec2 q=uv;
 float nearDetail=1.-smoothstep(12.,65.,depth);
 float slabDetail=1.-smoothstep(35.,160.,depth);
