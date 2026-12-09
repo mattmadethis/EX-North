@@ -1,4 +1,4 @@
-import {assignments} from './assignments.js?v=314';
+import {assignments} from './assignments.js?v=360';
 // Geographic prototype: OS Terrain 50 + OpenStreetMap Devon. No external runtime dependencies.
 import {busRoutes} from './bus-routes.js?v=313';
 import {loadTerrain,worldToGrid,gridToWorld} from './geography.js';
@@ -289,8 +289,27 @@ function buildBelowSurfaceCave(s){
  missionTerminal(s,'BELOW THE SURFACE',false,.83);
 }
 const valleyMission=regionalSite('valley','Valley of Rocks','Lynton',[-185,-75],[.35,1,.65],'THE SIGNAL')||regionalSite('valley','Valley of Rocks','Lynmouth',[-240,-70],[.35,1,.65],'THE SIGNAL');missionTerminal(valleyMission,'THE SIGNAL');
-const mountainMission=sites.find(s=>s.id==='mountain');const parracombeStop=busStops.find(s=>s.label==='Parracombe');let parracombeFound=null;if(parracombeStop){for(let radius=10;radius<=80&&!parracombeFound;radius+=2){for(let i=0;i<32;i++){const a=Math.PI/2+i*Math.PI/16,x=parracombeStop.x+Math.cos(a)*radius,z=parracombeStop.z+Math.sin(a)*radius,y=surface(x,z);if(![[0,0],[2,0],[-2,0],[0,2],[0,-2]].every(([dx,dz])=>canMove(x+dx,z+dz)&&Math.abs(surface(x+dx,z+dz)-y)<=.5))continue;parracombeFound={x,z};break}}}if(parracombeFound)Object.assign(mountainMission,parracombeFound,{label:'Parracombe'});else regionalSite('mountain','Parracombe','Parracombe',[15,15],[.8,.95,1],'THE ANOMALY');const mountainInteraction=interactions.find(s=>s.id==='mountain');if(mountainInteraction)Object.assign(mountainInteraction,{x:mountainMission.x+2,z:mountainMission.z+2,label:mountainMission.label});missionTerminal(mountainMission,'THE ANOMALY');
-const hartlandStop=busStops.find(s=>s.label==='Hartland');let hartlandFound=null;if(hartlandStop){for(let radius=10;radius<=80&&!hartlandFound;radius+=2){for(let i=0;i<32;i++){const a=Math.PI/2+i*Math.PI/16,x=hartlandStop.x+Math.cos(a)*radius,z=hartlandStop.z+Math.sin(a)*radius,y=surface(x,z);if(![[0,0],[2,0],[-2,0],[0,2],[0,-2]].every(([dx,dz])=>canMove(x+dx,z+dz)&&Math.abs(surface(x+dx,z+dz)-y)<=.5))continue;hartlandFound={id:'hartland',label:'Hartland',x,z,color:[.92,.45,.74]};break}}}const hartlandMission=hartlandFound||regionalSite('hartland','Hartland','Hartland',[15,15],[.92,.45,.74],'THE EDGE');if(hartlandFound)sites.push(hartlandFound);missionTerminal(hartlandMission,'THE EDGE');
+// Coastal missions retain original IDs so saved stems and arcade logic remain compatible.
+function coastalMission(id,label,e,n,color,title){
+ const anchor=gridToWorld(e,n);let found=null;
+ // Prefer mapped sand; fall back to nearby dry coastal ground if raster classification is coarse.
+ for(const sandOnly of [true,false]){
+  for(let r=0;r<=96&&!found;r+=4)for(let j=0;j<(r?32:1);j++){
+   const a=j*Math.PI/16,x=Math.floor((anchor.x+r*Math.cos(a))/4)*4+2,z=Math.floor((anchor.z+r*Math.sin(a))/4)*4+2,y=surface(x,z);
+   if(sandOnly&&terrainKind(x,z)!=='sand')continue;
+   if(y<=0||![[0,0],[2,0],[-2,0],[0,-2],[0,2],[0,4],[-2,4],[2,4]].every(([dx,dz])=>!water(x+dx,z+dz)&&canMove(x+dx,z+dz)&&Math.abs(surface(x+dx,z+dz)-y)<=.5))continue;
+   found={x,z};break;
+  }
+  if(found)break;
+ }
+ if(!found){console.warn('No safe coastal mission location: '+label);const i=sites.findIndex(s=>s.id===id);if(i>=0)sites.splice(i,1);const j=interactions.findIndex(s=>s.id===id);if(j>=0)interactions.splice(j,1);return null}
+ let s=sites.find(s=>s.id===id);
+ if(s)Object.assign(s,found,{label,color});else{ s={id,label,...found,color};sites.push(s)}
+ const interaction=interactions.find(v=>v.id===id);if(interaction)Object.assign(interaction,{x:s.x+2,z:s.z+2,label});
+ missionTerminal(s,title);return s;
+}
+const mountainMission=coastalMission('mountain','Woolacombe Beach',245620,143700,[.8,.95,1],'THE ANOMALY');
+const hartlandMission=coastalMission('hartland','Crow Point',246665,131990,[.92,.45,.74],'THE EDGE');
 // Croyde is no longer a course assignment.
 const oldForest=sites.findIndex(s=>s.id==='forest');if(oldForest>=0)sites.splice(oldForest,1);
 for(const s of sites)s.number=assignments.find(a=>a.id===s.id)?.number;
